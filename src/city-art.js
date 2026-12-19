@@ -253,7 +253,7 @@ const CityArt = (() => {
   /* ---------- street furniture ---------- */
   function streetLamp() { const g = new THREE.Group(); cyl(g, .05, .07, 2.4, M.rail(), 0, 1.2, 0, 8); box(g, .7, .05, .05, M.rail(), .32, 2.38, 0, false);
     const head = box(g, .3, .08, .18, M.rail(), .62, 2.33, 0, false); const bulb = new THREE.Mesh(new THREE.BoxGeometry(.24, .03, .14), basic("lampbulb", {color: 0xfff0c0})); bulb.material.color.setScalar(3); bulb.position.set(.62, 2.28, 0); g.add(bulb);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), new THREE.MeshBasicMaterial({color: 0xffd98a, transparent: true, opacity: .16, depthWrite: false})); pool.rotation.x = -Math.PI / 2; pool.position.set(.62, .07, 0); g.add(pool); return g; }
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.4, 28), new THREE.MeshBasicMaterial({color: 0xffc878, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending})); pool.name = "lamppool"; pool.rotation.x = -Math.PI / 2; pool.position.set(.62, .07, 0); g.add(pool); bulb.name = "lampbulb"; return g; }
   function trafficLight() { const g = new THREE.Group(); cyl(g, .04, .04, 2, M.rail(), 0, 1, 0, 8); box(g, .18, .5, .16, std("tlbox", {color: 0x1a1a22}), 0, 2.1, 0);
     const lights = [0xff3344, 0xffc93d, 0x39ff88].map((c, i) => { const l = new THREE.Mesh(new THREE.CircleGeometry(.05, 12), new THREE.MeshBasicMaterial({color: c})); l.position.set(0, 2.26 - i * .15, .085); g.add(l); return l; });
     g.userData.lights = lights; return g; }
