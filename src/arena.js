@@ -41,6 +41,7 @@ const Arena = (() => {
   const MAPS = {
     canyon: {name: "Canyon", theme: "canyon", w: 84, d: 54, seed: 11, buildings: 10, cols: [0xb9a58a, 0xc8b08a, 0xc28a6b, 0xa89070], low: {cinder: 4, sand: 6, jersey: 1, car: 3, crate: 5, barrel: 4, rock: 9}},
     snow: {name: "Snow Village", theme: "snow", w: 80, d: 52, seed: 23, buildings: 12, cols: [0xffffff], low: {cinder: 5, sand: 5, jersey: 1, car: 4, crate: 5, barrel: 3, rock: 5}},
+    house: {name: "Clear House", theme: "house", w: 40, d: 28, seed: 1, buildings: 0, cols: [0x9a9690], low: {}},
     urban: {name: "Urban Ruins", theme: "urban", w: 80, d: 52, seed: 37, buildings: 13, cols: [0x9a9a94, 0x8a8478, 0xa8a296, 0x7c7a76], low: {cinder: 7, sand: 4, jersey: 6, car: 7, crate: 3, barrel: 3, rock: 0}}
   };
   let COVER = [], SPAWNS = [], MED = [], DROPS = [], curMap = "canyon", builtMap = null;
@@ -51,7 +52,29 @@ const Arena = (() => {
       const seg = (s0, s1, kind) => { if (s1 - s0 < .05) return; const m = (s0 + s1) / 2, L = s1 - s0; COVER.push(horiz ? [ox + m, oz, L, t, h, col, kind] : [ox, oz + m, t, L, h, col, kind]); };
       for (const [o0, o1, kind] of ops) { seg(a, o0, "wall"); if (kind === "window") seg(o0, o1, "window"); a = o1; } seg(a, len / 2 + (horiz ? t / 2 : 0), "wall"); }
   }
-  function genLayout(id) {
+  const inHouse = (x, z) => curMap === "house" && HB && x > HB.x0 - .5 && x < HB.x0 + HB.W + .5 && Math.abs(z) < HB.D / 2 + .5;
+  function genHouse(L) { let sd = 1000 + L * 7919; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    AW = 40; AD = 28; HX = AW / 2; HZ = AD / 2; COVER = []; SPAWNS = []; MED = []; DROPS = []; ESP = []; curMap = "house"; houseDark = (L - 1) / 9;
+    const cols = 4, rows = 3, rw = 7, rd = 6.4, W = cols * rw, D = rows * rd, x0 = -W / 2 + 3, z0 = -D / 2, col = 0x9a9690, H = 3;
+    const entRow = (r() * rows) | 0, entZ = z0 + (entRow + .5) * rd, ops = [["w", entZ, 1.6, "door"]];
+    for (const sd2 of ["n", "s", "e"]) for (let i = 0; i < 2; i++) ops.push([sd2, (r() - .5) * ((sd2 === "e" ? D : W) - 4), 1.2, "window"]);
+    building(x0 + W / 2, 0, W, D, H, ops, col);
+    const link = new Set(), seen = new Set(), key = (a, b) => a < b ? a + "-" + b : b + "-" + a, id2 = (c, rr) => rr * cols + c, st = [[0, entRow]]; seen.add(id2(0, entRow));
+    while (st.length) { const [c, rr] = st[st.length - 1], nb = [[c + 1, rr], [c - 1, rr], [c, rr + 1], [c, rr - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !seen.has(id2(a, b))); if (!nb.length) { st.pop(); continue; } const [a, b] = nb[(r() * nb.length) | 0]; link.add(key(id2(c, rr), id2(a, b))); seen.add(id2(a, b)); st.push([a, b]); }
+    const wall = (x, z, w, d) => { if (w > .05 && d > .05) COVER.push([x, z, w, d, H, col, "wall"]); };
+    const seg = (vert, fixed, a0, a1, door) => { if (!door) { vert ? wall(fixed, (a0 + a1) / 2, .22, a1 - a0) : wall((a0 + a1) / 2, fixed, a1 - a0, .22); return; } const g = 1.3, m = a0 + 1 + r() * (a1 - a0 - 2 - g);
+      if (vert) { wall(fixed, (a0 + m) / 2, .22, m - a0); wall(fixed, (m + g + a1) / 2, .22, a1 - m - g); } else { wall((a0 + m) / 2, fixed, m - a0, .22); wall((m + g + a1) / 2, fixed, a1 - m - g, .22); } };
+    for (let c = 1; c < cols; c++) for (let rr = 0; rr < rows; rr++) seg(true, x0 + c * rw, z0 + rr * rd, z0 + (rr + 1) * rd, link.has(key(id2(c - 1, rr), id2(c, rr))) || r() < .22);
+    for (let rr = 1; rr < rows; rr++) for (let c = 0; c < cols; c++) seg(false, z0 + rr * rd, x0 + c * rw, x0 + (c + 1) * rw, link.has(key(id2(c, rr - 1), id2(c, rr))) || r() < .22);
+    const rooms = []; for (let rr = 0; rr < rows; rr++) for (let c = 0; c < cols; c++) rooms.push({c, rr, x: x0 + (c + .5) * rw, z: z0 + (rr + .5) * rd});
+    for (const rm of rooms) { const n = 1 + ((r() * 2.4) | 0); for (let i = 0; i < n; i++) { const big = r() < .5, w = big ? 1.8 : .9, d = big ? .8 : .9, x = rm.x + (r() - .5) * (rw - 3.2), z = rm.z + (r() - .5) * (rd - 3.2); COVER.push([x, z, w, d, big ? .9 : 1.1, big ? 0x6e5a44 : 0, big ? "cinder" : "crate"]); } }
+    const inRoom = rm => [rm.x + (r() - .5) * (rw - 2.4), rm.z + (r() - .5) * (rd - 2.4)];
+    const order = rooms.filter(rm => !(rm.c === 0 && rm.rr === entRow)).sort((a, b) => (b.c - a.c) + (r() - .5) * 2.5);
+    const nE = Math.min(14, 3 + L); for (let i = 0; i < nE; i++) ESP.push(inRoom(order[i % order.length]));
+    SQUAD = [[x0 - 2.4, entZ], [x0 - 3.6, entZ - 1.1], [x0 - 3.6, entZ + 1.1]]; SPAWNS = SQUAD.concat(ESP);
+    MED.push(inRoom(order[order.length - 1])); HB = {x0, z0, W, D, rw, rd, cols, rows, rooms, L};
+    rebuildCol(); }
+  function genLayout(id) { if (String(id).startsWith("house")) return genHouse(+String(id).slice(5) || 1);
     const m = MAPS[id] || MAPS.canyon; curMap = MAPS[id] ? id : "canyon"; let sd = m.seed * 7919; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     AW = m.w; AD = m.d; HX = AW / 2; HZ = AD / 2; COVER = []; SPAWNS = []; MED = []; DROPS = []; const placed = [];
     const free = (x, z, w, d, pad) => Math.abs(x) + w / 2 < HX - 2 && Math.abs(z) + d / 2 < HZ - 2 && !placed.some(q => x - w / 2 - pad < q[2] && x + w / 2 + pad > q[0] && z - d / 2 - pad < q[3] && z + d / 2 + pad > q[1]);
@@ -75,7 +98,9 @@ const Arena = (() => {
   function loadOpts() { const d = {weapon: "ar", blade: "katana", diff: "normal", mute: false, w: 0, l: 0}; try { return Object.assign(d, JSON.parse(localStorage.getItem("hq-arena")) || {}); } catch (e) { return d; } }
   const saveOpts = () => { try { localStorage.setItem("hq-arena", JSON.stringify(Object.assign({}, opts, {mode: undefined}))); } catch (e) {} };
   const blades = () => opts.mode === "blades";
-  const gm = () => opts.gm || "duel", GOAL = () => gm() === "duel" ? 5 : gm() === "ffa" ? 15 : 30, MODES = {duel: "1v1 Duel", ffa: "Free-for-all", tdm: "Team Deathmatch"};
+  const gm = () => opts.gm || "duel", GOAL = () => gm() === "duel" ? 5 : gm() === "ffa" ? 15 : 30, MODES = {duel: "1v1 Duel", ffa: "Free-for-all", tdm: "Team Deathmatch", house: "Clear House"};
+  const hLvl = () => Math.max(1, Math.min(10, opts.houseLvl || 1)), mapKey = () => gm() === "house" ? "house" + hLvl() : (opts.map || "canyon");
+  let HB = null, ESP = [], SQUAD = [], houseDark = 0, lamps = [];
   const NAMES = ["Viper", "Ghost", "Reaper", "Nomad", "Hawk", "Blitz", "Wolf", "Saint", "Raven", "Tank", "Echo", "Jinx"], TEAMC = [0x2f7dff, 0xe0352b, 0xff8c1a, 0x2ecc71, 0x9b59b6, 0xf5c518, 0x00bcd4, 0xe91e63, 0x8d6e63, 0x90a4ae];
   const enemy = (a, b) => a !== b && (gm() === "ffa" || a.team !== b.team);
   let teamScore = [0, 0], winner = null, nades = [], mines = [];
@@ -148,16 +173,22 @@ const Arena = (() => {
   function worldUV(m, tile) { const g = m.geometry, uv = g.attributes.uv, P2 = g.parameters; if (!P2 || !uv) return m; const sx = m.scale.x, sy = m.scale.y, sz = m.scale.z, W2 = P2.width * sx, H2 = P2.height * sy, D2 = P2.depth * sz;
     const dims = [[D2, H2], [D2, H2], [W2, D2], [W2, D2], [W2, H2], [W2, H2]]; m.geometry = g.clone(); const u2 = m.geometry.attributes.uv; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; u2.setXY(i, u2.getX(i) * dims[f][0] / tile, u2.getY(i) * dims[f][1] / tile); } u2.needsUpdate = true; return m; }
   function buildScene() {
-    const T = textures(), TH = (MAPS[curMap] || MAPS.canyon).theme, SNOW = TH === "snow", URB = TH === "urban";
+    const T = textures(), TH = (MAPS[curMap] || MAPS.canyon).theme, SNOW = TH === "snow", HOUSE = TH === "house", URB = TH === "urban" || HOUSE;
     const P = {canyon: {fog: 0xd8c2a0, fn: 34, ff: 130, low: [.93, .83, .68], top: [.42, .6, .82], sun: 0xffe2b8, sunI: 1.7, hs: 0xbfd8ff, hg: 0xb07a48, hI: .62},
       snow: {fog: 0xc8d0dc, fn: 18, ff: 95, low: [.82, .85, .9], top: [.56, .62, .72], sun: 0xdfe8ff, sunI: .95, hs: 0xdde6f5, hg: 0x8a94a6, hI: .8},
-      urban: {fog: 0xa89c8e, fn: 24, ff: 110, low: [.78, .7, .6], top: [.46, .5, .58], sun: 0xffd2a0, sunI: 1.25, hs: 0xc8ccd8, hg: 0x6a5e52, hI: .6}}[TH];
+      urban: {fog: 0xa89c8e, fn: 24, ff: 110, low: [.78, .7, .6], top: [.46, .5, .58], sun: 0xffd2a0, sunI: 1.25, hs: 0xc8ccd8, hg: 0x6a5e52, hI: .6}}[HOUSE ? "urban" : TH];
+    if (HOUSE) { const k = 1 - houseDark * .93; P.fog = new THREE.Color(0x3a3632).multiplyScalar(.35 + .65 * k).getHex(); P.fn = 4; P.ff = 26 + 20 * k; P.low = P.low.map(v => v * (.2 + .8 * k)); P.top = P.top.map(v => v * (.15 + .85 * k)); P.sunI *= .8 * k; P.hI = .08 + .5 * k; }
     scene = new THREE.Scene(); scene.fog = new THREE.Fog(P.fog, P.fn, P.ff); occluders = [];
     const sky = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {sunDir: {value: new THREE.Vector3(-.5, .55, .4).normalize()}},
       vertexShader: "varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.0)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.0); }",
       fragmentShader: "uniform vec3 sunDir; varying vec3 vW; void main(){ vec3 d=normalize(vW); float h=d.y; vec3 c=mix(vec3(" + P.low.join(",") + "),vec3(" + P.top.join(",") + "),smoothstep(-.02,.5,h)); float s=max(dot(d,sunDir),0.); c+=vec3(1.,.85,.6)*pow(s,24.)*.6+vec3(1.,.95,.85)*pow(s,600.)*3.; gl_FragColor=vec4(c,1.); }"}));
     scene.add(sky);
-    scene.add(new THREE.HemisphereLight(P.hs, P.hg, P.hI));
+    scene.add(new THREE.HemisphereLight(P.hs, P.hg, P.hI)); lamps = [];
+    if (HOUSE && HB) { const cm = S(0x8d8a84, {roughness: .95}), ceil = new THREE.Mesh(new THREE.PlaneGeometry(HB.W + .4, HB.D + .4), cm); ceil.rotation.x = Math.PI / 2; ceil.position.set(HB.x0 + HB.W / 2, 3, 0); ceil.castShadow = true; scene.add(ceil);
+      const fl2 = new THREE.Mesh(new THREE.PlaneGeometry(HB.W, HB.D), S(0x6b5a48, {roughness: .7})); fl2.rotation.x = -Math.PI / 2; fl2.position.set(HB.x0 + HB.W / 2, .012, 0); fl2.receiveShadow = true; scene.add(fl2);
+      const lampOn = HB.L <= 6, lit = [0, 3, 8, 11].map(i => HB.rooms[i]).filter(Boolean);
+      for (const rm of HB.rooms) { const panel = new THREE.Mesh(new THREE.BoxGeometry(1.2, .05, .3), lampOn ? glow(0xfff1d6, HB.L <= 3 ? 1.6 : .9) : S(0x333333)); panel.position.set(rm.x, 2.96, rm.z); scene.add(panel); }
+      for (const rm of lit) { const pl = new THREE.PointLight(0xffe6c4, 0, 10, 1.8); pl.position.set(rm.x, 2.7, rm.z); pl.userData.base = HB.L <= 3 ? 1.5 : HB.L <= 6 ? .8 : 0; pl.userData.flick = HB.L >= 4; scene.add(pl); lamps.push(pl); } }
     const sun = new THREE.DirectionalLight(P.sun, P.sunI); sunL = sun; scene.add(sun.target); sun.position.set(-14, 20, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, {left: -18, right: 18, top: 16, bottom: -16, near: 1, far: 70}); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; scene.add(sun);
     // sand floor (play area) and dunes beyond
@@ -209,12 +240,12 @@ const Arena = (() => {
     }
     // small rocks, dry brush and tufts (visual only)
     { const sm = new THREE.InstancedMesh(displaced(new THREE.IcosahedronGeometry(1, 1), .25, 2, 2, 0), new THREE.MeshStandardMaterial({map: T.rock.map, normalMap: T.rock.normalMap, roughness: .95}), 260), q = new THREE.Matrix4(); let n = 0;
-      for (let i = 0; i < 260; i++) { const x = (rnd() - .5) * AW, z = (rnd() - .5) * AD; if (blockedAt(x, z, .35)) continue; const sz = .05 + rnd() * .18; q.compose(new THREE.Vector3(x, sz * .4, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, 0)), new THREE.Vector3(sz * 1.3, sz, sz)); sm.setMatrixAt(n++, q); }
+      for (let i = 0; i < 260; i++) { const x = (rnd() - .5) * AW, z = (rnd() - .5) * AD; if (blockedAt(x, z, .35) || inHouse(x, z)) continue; const sz = .05 + rnd() * .18; q.compose(new THREE.Vector3(x, sz * .4, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 3, rnd() * 3, 0)), new THREE.Vector3(sz * 1.3, sz, sz)); sm.setMatrixAt(n++, q); }
       sm.count = n; sm.castShadow = true; sm.receiveShadow = true; scene.add(sm); }
     const brushT = tex(128, 128, (g) => { g.clearRect(0, 0, 128, 128); for (let i = 0; i < 55; i++) { g.strokeStyle = ["#6b5a32", "#8a7442", "#5a4a28", "#9a8a5a", "#6d7040"][i % 5]; g.lineWidth = 1.5 + rnd() * 2; g.beginPath(); let x = 64 + (rnd() - .5) * 20, y = 128; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - .5) * 30; y -= 14 + rnd() * 18; g.lineTo(x, y); } g.stroke(); } });
     const brushM = new THREE.MeshStandardMaterial({map: brushT, color: SNOW ? 0xb0b6a0 : URB ? 0x8a8676 : 0xffffff, transparent: true, alphaTest: .35, side: THREE.DoubleSide, roughness: 1});
-    for (let i = 0; i < (URB ? 30 : 150); i++) { const x = (rnd() - .5) * (AW - 1), z = (rnd() - .5) * (AD - 1); if (blockedAt(x, z, .6)) continue; const s2 = .5 + rnd() * .7, b = new THREE.Group(); for (let k = 0; k < 3; k++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(s2 * 1.2, s2), brushM); pl.position.y = s2 / 2; pl.rotation.y = k * Math.PI / 3; b.add(pl); } b.position.set(x, 0, z); scene.add(b); }
-    for (let i = 0; i < (URB ? 8 : 26); i++) { const x = (rnd() - .5) * (AW - 4), z = (rnd() - .5) * (AD - 4); if (blockedAt(x, z, 1.4)) continue; const tr = SNOW ? pineTree(.8 + rnd() * .5) : URB ? deadTree(.8 + rnd() * .3) : desertTree(.7 + rnd() * .4); tr.position.set(x, 0, z); scene.add(tr); }
+    for (let i = 0; i < (URB ? 30 : 150); i++) { const x = (rnd() - .5) * (AW - 1), z = (rnd() - .5) * (AD - 1); if (blockedAt(x, z, .6) || inHouse(x, z)) continue; const s2 = .5 + rnd() * .7, b = new THREE.Group(); for (let k = 0; k < 3; k++) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(s2 * 1.2, s2), brushM); pl.position.y = s2 / 2; pl.rotation.y = k * Math.PI / 3; b.add(pl); } b.position.set(x, 0, z); scene.add(b); }
+    for (let i = 0; i < (URB ? 8 : 26); i++) { const x = (rnd() - .5) * (AW - 4), z = (rnd() - .5) * (AD - 4); if (blockedAt(x, z, 1.4) || inHouse(x, z)) continue; const tr = SNOW ? pineTree(.8 + rnd() * .5) : URB ? deadTree(.8 + rnd() * .3) : desertTree(.7 + rnd() * .4); tr.position.set(x, 0, z); scene.add(tr); }
     if (SNOW) for (let i = 0; i < 40; i++) { const x = (rnd() - .5) * AW, z = (rnd() - .5) * AD; if (blockedAt(x, z, .9)) continue; const dr = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), S(0xf2f5fa, {roughness: .8})); dr.scale.set(1 + rnd() * 1.4, .18 + rnd() * .2, .7 + rnd()); dr.position.set(x, 0, z); dr.rotation.y = rnd() * 3; dr.receiveShadow = true; scene.add(dr); }
     // floating dust in the sunlight
     { const n = SNOW ? 2200 : 700, gd = new THREE.BufferGeometry(), pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - .5) * 36; pos[i * 3 + 1] = rnd() * (SNOW ? 12 : 6); pos[i * 3 + 2] = (rnd() - .5) * 36; } gd.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -353,10 +384,10 @@ const Arena = (() => {
   function pickSlot(n) { const me = ents[0]; if (!me || stage !== "play") return; const sl = slots()[n - 1]; if (!sl) return; const i = sl.indexOf(me.W.id); equip(me, sl[i >= 0 ? (i + 1) % sl.length : 0]); }
   function cycleWeapon(dir) { const me = ents[0]; if (!me || stage !== "play") return; const flat = [].concat(...slots()), i = flat.indexOf(me.W.id); equip(me, flat[(i + dir + flat.length) % flat.length]); }
   const pick = a => a[Math.floor(rnd() * a.length)];
-  function spawnPoint(e) { let cand = SPAWNS; if (gm() === "tdm") cand = SPAWNS.filter(([x]) => e.team === 0 ? x < -2 : x > 2);
+  function spawnPoint(e) { if (gm() === "house") return e.team === 0 ? SQUAD[(e.hIdx || 0) % SQUAD.length] : ESP[(e.hIdx || 0) % ESP.length]; let cand = SPAWNS; if (gm() === "tdm") cand = SPAWNS.filter(([x]) => e.team === 0 ? x < -2 : x > 2);
     if (gm() === "duel") cand = [SPAWNS.reduce((a, b) => (e.team === 0 ? b[0] < a[0] : b[0] > a[0]) ? b : a)];
     let best = cand[0], bd = -1; for (const sp of cand) { let md = 99; for (const o of ents) if (o !== e && o.alive && enemy(e, o)) md = Math.min(md, Math.hypot(o.x - sp[0], o.z - sp[1])); md += rnd() * 6; if (md > bd) { bd = md; best = sp; } } return best; }
-  function spawn(e) { const [x, z] = spawnPoint(e); e.x = x + (rnd() - .5) * .8; e.z = z + (rnd() - .5) * .8; e.yaw = Math.atan2(-x, -z); e.maxHp = e.isBot && !e.ally ? D().hp : 100; e.hp = e.maxHp; e.armor = e.isBot && !e.ally ? D().armor : 0; e.nades = 3; e.mines = 2;
+  function spawn(e) { const [x, z] = spawnPoint(e); e.x = x + (rnd() - .5) * .8; e.z = z + (rnd() - .5) * .8; e.yaw = gm() === "house" && e.team === 0 ? Math.PI / 2 : Math.atan2(-x, -z); e.maxHp = e.isBot && !e.ally ? D().hp : 100; e.hp = e.maxHp; e.armor = e.isBot && !e.ally ? D().armor : 0; e.nades = 3; e.mines = 2;
     e.ammo = {}; e.mag = e.W.mag || 0; e.rel = 0; e.spin = 0; e.swingT = 0; e.swap = 0; e.heat = 0; e.over = 0; e.alive = true; e.fallT = null; e.g.rotation.x = 0; e.g.position.y = 0; e.prot = 1.6; e.g.visible = !(input.fp && !e.isBot); e.ai.path = []; e.ai.cover = 0; e.ai.coverUsed = false; e.ai.aimYaw = e.yaw; e.ai.tgt = null; if (!e.isBot) input.pitch = -.05; }
 
   /* ---------- collision, sight, paths ---------- */
@@ -565,14 +596,15 @@ const Arena = (() => {
     if (vic.isBot) { vic.ai.seen = Math.max(vic.ai.seen, .2); vic.ai.hurt = 1.2; if (att !== vic && att.alive) { vic.ai.tgt = att; vic.ai.tT = 1.5; } }
     if (vic.hp <= 0) kill(att, vic, hs); }
   const who = e => e === ents[0] ? `<b style="color:#fff">YOU</b>` : `<b style="color:${!enemy(ents[0], e) ? "#6bb8ff" : "#ff6b6b"}">${e.name.toUpperCase()}</b>`;
-  function kill(k, v, hs) { v.hp = 0; v.alive = false; v.resp = gm() === "duel" ? 2.3 : 3.2; v.deaths++; if (v.g.userData.soldier) { v.fallT = 0; blood(v); } else shatter(v);
+  function kill(k, v, hs) { v.hp = 0; v.alive = false; v.resp = gm() === "house" ? 1e9 : gm() === "duel" ? 2.3 : 3.2; v.deaths++; if (v.g.userData.soldier) { v.fallT = 0; blood(v); } else shatter(v);
     if (k === v) { if (gm() === "ffa") v.kills = Math.max(0, v.kills - 1); feed(`${who(v)} <span class="wpn">blew themselves up</span>`); }
     else { k.kills++; if (gm() === "tdm") teamScore[k.team]++; if (k === ents[0]) { killPopup(k.kills, hs); hitStop = hs ? .12 : .08; } feed(`${who(k)} <span class="wpn">${k.W.name}${hs ? ` <b style="color:#ffd23f">✦ HEADSHOT</b>` : ""}</span> ${who(v)}`); }
     sfx(v === ents[0] ? "oof" : k === ents[0] ? "kill" : "hit");
     if (k === ents[0] && k !== v) banner(hs ? "HEADSHOT" : "ELIMINATION", "#ffd23f"); else if (v === ents[0]) banner(k === v ? "SELF-DESTRUCT" : "KILLED BY " + k.name.toUpperCase(), "#ff5a5a"); drawBoard();
     if (gm() === "duel" && k.isBot && k !== v) { k.ai.home = 2.8; k.ai.homeAt = [4 + rnd() * 8, (rnd() - .5) * 12]; k.ai.path = []; }
+    if (gm() === "house") { if (!ents.some(o => o.team === 1 && o.alive)) { winner = 0; stage = "end"; endT = 1.8; opts.houseBest = Math.max(opts.houseBest || 0, hLvl()); saveOpts(); banner("HOUSE CLEARED", "#7dff9a"); } else if (!ents[0].alive) { winner = 1; stage = "end"; endT = 1.8; } return; }
     const goal = GOAL(); if (gm() === "tdm" ? teamScore[k.team] >= goal : k !== v && k.kills >= goal) { winner = gm() === "tdm" ? k.team : k; stage = "end"; endT = 1.8; } }
-  const playerWon = () => gm() === "tdm" ? winner === 0 : winner === ents[0];
+  const playerWon = () => gm() === "tdm" || gm() === "house" ? winner === 0 : winner === ents[0];
   function nearestEnemy(e, needSight) { let best = null, bd = 1e9; for (const o of ents) { if (!o.alive || !enemy(e, o)) continue; const d = Math.hypot(o.x - e.x, o.z - e.z) - (los(e, o) ? 100 : 0); if (needSight && d > -60) continue; if (d < bd) { bd = d; best = o; } } return best; }
   const DUMMY = {x: 0, z: 0, alive: false, swingT: 0, W: {range: 1}, armor: 0, crouch: false};
   function pickTarget(b, dt) { const ai = b.ai; ai.tT = (ai.tT || 0) - dt; if (ai.tT <= 0 || !ai.tgt || !ai.tgt.alive || !enemy(b, ai.tgt)) { ai.tgt = nearestEnemy(b); ai.tT = .7 + rnd() * .5; } return ai.tgt || DUMMY; }
@@ -703,7 +735,7 @@ const Arena = (() => {
     if (ai.heard) { ai.heard.t += dt; if (ai.heard.t > 10 || !ai.heard.who.alive) ai.heard = null; else if (!see && ai.heard.who !== p && ai.heard.t < .3 && enemy(b, ai.heard.who)) { ai.tgt = ai.heard.who; ai.tT = 2; } }
     if (see) ai.kn = {x: p.x, z: p.z, t: 0, who: p}; else if (p.alive && dist < (p.crouch ? 3 : p.moving ? 9 : 4.5)) ai.kn = {x: p.x + (rnd() - .5) * 1.5, z: p.z + (rnd() - .5) * 1.5, t: 0, who: p};
     else if (ai.heard && ai.heard.who === p && (!ai.kn || ai.heard.t < ai.kn.t)) ai.kn = {x: ai.heard.x, z: ai.heard.z, t: ai.heard.t, who: p};
-    if (ai.kn) { ai.kn.t += dt; if (ai.kn.t > 10 || ai.kn.who !== p || !p.alive) ai.kn = null; }
+    if (ai.kn) { ai.kn.t += dt; if (ai.kn.t > 10 || ai.kn.who !== p || !p.alive) ai.kn = null; else ai.guard = false; }
     let flee = null; for (const n of nades) { const q = n.m.position, dd = Math.hypot(q.x - b.x, q.z - b.z); if (n.age > .2 && !n.impact && dd < n.splash + .9) { const k = 1 / (dd || 1); flee = [(b.x - q.x) * k, (b.z - q.z) * k]; break; } }
     if (!blades() && !see && ai.ls && ai.lsT > .6 && ai.lsT < 5 && b.nades > 0 && b.swap <= 0) { const dl = Math.hypot(ai.ls[0] - b.x, ai.ls[1] - b.z); if (dl > 5 && dl < 17 && rnd() < dt * .45) { b.yaw = Math.atan2(ai.ls[0] - b.x, ai.ls[1] - b.z); b.nades--; throwNade(b, {speed: Math.min(16, 5 + dl * .62), up: 4.6, fuse: 2.2, dmg: 120, splash: 4}); } }
     if (ai.cover > 0 && b.mines > 0 && rnd() < dt * .3) dropMine(b);
@@ -738,6 +770,8 @@ const Arena = (() => {
         if (ai.flT <= 0) { ai.flT = 2 + rnd() * 1.5; ai.fl = null; if (dk > 6 && rnd() < (Dd.flank || .45)) { const side = rnd() < .5 ? -1 : 1, R2 = Math.max(4, Math.min(dk * .65, W.want || 8)), base = Math.atan2(b.x - k.x, b.z - k.z);
           for (const off of [1.3, .95, 1.7]) { const a = base + side * off, fx2 = k.x + Math.sin(a) * R2, fz2 = k.z + Math.cos(a) * R2; if (Math.abs(fx2) < HX - 1.5 && Math.abs(fz2) < HZ - 1.5 && !blockedAt(fx2, fz2, .45)) { ai.fl = [fx2, fz2]; break; } } } }
         if (ai.fl && Math.hypot(ai.fl[0] - b.x, ai.fl[1] - b.z) < 1.2) ai.fl = null; goal = ai.fl || [k.x, k.z]; if (!ai.fl && dk < 1.2 && !see) ai.kn = null; }
+      else if (gm() === "house" && b.ally && ents[0].alive) { const me = ents[0], side = b.hIdx % 2 ? .9 : -.9, gx = me.x - Math.sin(me.yaw) * 1.7 + Math.cos(me.yaw) * side, gz = me.z - Math.cos(me.yaw) * 1.7 - Math.sin(me.yaw) * side; goal = Math.hypot(gx - b.x, gz - b.z) > .9 && !blockedAt(gx, gz, .4) ? [gx, gz] : Math.hypot(me.x - b.x, me.z - b.z) > 3 ? [me.x, me.z] : null; }
+      else if (ai.guard) goal = null;
       else { ai.roamT = (ai.roamT || 0) - dt; if (!ai.roam || ai.roamT <= 0 || Math.hypot(ai.roam[0] - b.x, ai.roam[1] - b.z) < 1.5) { ai.roamT = 5 + rnd() * 3; const near = p.alive && rnd() < .65; let rx = 0, rz = 0;
           for (let tries = 0; tries < 14; tries++) { rx = near ? p.x + (rnd() - .5) * 24 : (rnd() - .5) * (AW - 8); rz = near ? p.z + (rnd() - .5) * 24 : (rnd() - .5) * (AD - 8); if (Math.abs(rx) < HX - 2 && Math.abs(rz) < HZ - 2 && !blockedAt(rx, rz, .45)) break; } ai.roam = [rx, rz]; }
         goal = ai.roam; } }
@@ -840,15 +874,15 @@ const Arena = (() => {
     const list = blades() ? Object.values(BLADES) : GUN_SLOTS.flat().map(id => WEAPONS[id]).filter(Boolean), sel = blades() ? opts.blade : opts.weapon;
     const wp = list.map(W => `<button class="wp ${sel === W.id ? "on" : ""}" data-w="${W.id}">${W.name}<small><span class="st">${W.melee ? `<span>Damage</span><span>${W.dmg}</span><span>Swing</span><span>${W.swing}s</span><span>Reach</span><span>${W.range}</span><span>Speed</span><span>${W.speed}</span>` : `<span>Fire rate</span><span>${W.rate}/s</span><span>Damage</span><span>${W.dmg}${W.pellets ? "×" + W.pellets : ""}${W.splash ? " blast" : ""}</span><span>Mag</span><span>${W.heatPerShot ? "heat" : W.mag}</span><span>Speed</span><span>${W.speed}</span>`}</span></small></button>`).join("");
     const gmB = Object.entries(MODES).map(([k, v]) => `<button class="ab ${gm() === k ? "on" : "x"}" data-gm="${k}">${v}</button>`).join("");
-    const mpB = Object.entries(MAPS).map(([k, v]) => `<button class="ab ${(opts.map || "canyon") === k ? "on" : "x"}" data-map="${k}">${v.name}</button>`).join("");
+    const mpB = gm() === "house" ? Array.from({length: 10}, (_, i) => i + 1).map(n => n <= (opts.houseBest || 0) + 1 ? `<button class="ab ${hLvl() === n ? "on" : "x"}" data-hl="${n}">L${n}</button>` : `<button class="ab x" disabled style="opacity:.35">L${n} 🔒</button>`).join("") : Object.entries(MAPS).filter(([k]) => k !== "house").map(([k, v]) => `<button class="ab ${(opts.map || "canyon") === k ? "on" : "x"}" data-map="${k}">${v.name}</button>`).join("");
     const btB = gm() === "ffa" ? `<div class="row dfs"><span class="small" style="font:600 12px Arial;color:#b8c0d4">Bots</span>${[3, 5, 7, 9].map(n => `<button class="ab ${(opts.bots || 7) === n ? "on" : "x"}" data-bots="${n}">${n}</button>`).join("")}</div>` : "";
     const df = Object.entries(DIFF).map(([k, v]) => `<button class="ab ${opts.diff === k ? "on" : "x"} ${k === "nightmare" ? "nm" : ""}" data-d="${k}">${v.label}</button>`).join("");
     const modeTag = blades() ? `<span class="mode bl">BLADES</span>` : `<span class="mode">GUNS</span>`;
-    let head = `<h2 class="ttl">${{duel: "1V1 ARENA", ffa: "FREE-FOR-ALL", tdm: "TEAM DEATHMATCH"}[gm()]}${modeTag}</h2>${round > 1 ? `<div class="sub">Round ${round} · ${D().label}</div>` : ""}<div class="sub">${{duel: "You against one bot", ffa: `You against ${opts.bots || 7} bots, every fighter for themselves`, tdm: "You and 3 allies (blue) against 4 bots (red)"}[gm()]} on ${MAPS[opts.map || "canyon"].name}, first to ${GOAL()}. Medkits every 30 s, super armour drops from the sky every 40 s. Record: ${opts.w} won · ${opts.l} lost.${blades() ? " Blades: click to slash, Space to dash. Triple-tap S for guns." : ""}</div>`;
+    let head = `<h2 class="ttl">${{duel: "1V1 ARENA", ffa: "FREE-FOR-ALL", tdm: "TEAM DEATHMATCH", house: "CLEAR HOUSE"}[gm()]}${modeTag}</h2>${round > 1 ? `<div class="sub">Round ${round} · ${D().label}</div>` : ""}<div class="sub">${{duel: "You against one bot", ffa: `You against ${opts.bots || 7} bots, every fighter for themselves`, tdm: "You and 3 allies (blue) against 4 bots (red)", house: `You and 2 squadmates clear a house room by room: ${Math.min(14, 3 + hLvl())} hostiles hold positions and wait for you. No respawns. Level ${hLvl()} of 10, darker each level`}[gm()]}${gm() === "house" ? "" : ` on ${MAPS[opts.map || "canyon"].name}, first to ${GOAL()}`}. Medkits every 30 s, super armour drops from the sky every 40 s. Record: ${opts.w} won · ${opts.l} lost.${blades() ? " Blades: click to slash, Space to dash. Triple-tap S for guns." : ""}</div>`;
     if (stage === "over") { const me = ents[0], won = playerWon(), acc = me.shots ? Math.round(me.hits / me.shots * 100) : 0, rank = ents.slice().sort((a, b) => b.kills - a.kills).indexOf(me) + 1, bt = {kills: gm() === "tdm" ? teamScore[1] : (winner && winner !== me ? winner.kills : Math.max(...ents.slice(1).map(x => x.kills)))}; me.kills = gm() === "tdm" ? me.kills : me.kills;
-      head = `<h2 class="ttl" style="color:${won ? "#ffd23f" : "#ff6b6b"}">${won ? "VICTORY" : "DEFEAT"}${modeTag}</h2><div class="sub">${MODES[gm()]} on ${MAPS[curMap].name} · round ${round}: ${gm() === "tdm" ? `Blue ${teamScore[0]} – ${teamScore[1]} Red · you got ${me.kills}` : gm() === "ffa" ? `you placed ${ord(rank)} of ${ents.length} with ${me.kills} kills` : `${me.kills} – ${bt.kills} against ${ents[1].name}`} · ${me.W.melee ? "" : "accuracy " + acc + "% · "}damage ${me.dmg} · ${Math.round(time)}s. Record: ${opts.w} won · ${opts.l} lost.</div>`; }
+      head = `<h2 class="ttl" style="color:${won ? "#ffd23f" : "#ff6b6b"}">${won ? "VICTORY" : "DEFEAT"}${modeTag}</h2><div class="sub">${gm() === "house" ? `Clear House level ${hLvl()}: ${won ? "every room cleared" : "you went down with " + ents.filter(o => o.team === 1 && o.alive).length + " hostiles left"}, ${me.kills} kills` : `${MODES[gm()]} on ${MAPS[curMap].name} · round ${round}: `}${gm() === "house" ? "" : gm() === "tdm" ? `Blue ${teamScore[0]} – ${teamScore[1]} Red · you got ${me.kills}` : gm() === "ffa" ? `you placed ${ord(rank)} of ${ents.length} with ${me.kills} kills` : `${me.kills} – ${bt.kills} against ${ents[1].name}`} · ${me.W.melee ? "" : "accuracy " + acc + "% · "}damage ${me.dmg} · ${Math.round(time)}s. Record: ${opts.w} won · ${opts.l} lost.</div>`; }
     if (stage === "pause") head = `<h2 class="ttl">PAUSED${modeTag}</h2><div class="sub">${MODES[gm()]} · you have ${ents[0].kills} kills · press P to resume</div>`;
-    mw.innerHTML = `<div class="menu"><div class="card">${head}${payHTML()}<b>Mode</b><div class="row dfs">${gmB}</div>${btB}<b>Map</b><div class="row dfs">${mpB}</div><b>Start with</b> <span class="small" style="font:600 12px -apple-system,Arial;color:#b8c0d4">· in the match 1–5 or Q switch weapons, G grenade, B mine, P pause</span><div class="wps ${list.length > 4 ? "g6" : "g4"}">${wp}</div><b>Bots</b><div class="row dfs">${df}</div>
+    mw.innerHTML = `<div class="menu"><div class="card">${head}${payHTML()}<b>Mode</b><div class="row dfs">${gmB}</div>${btB}<b>${gm() === "house" ? "Level (darker each level: T torch, N night vision)" : "Map"}</b><div class="row dfs">${mpB}</div><b>Start with</b> <span class="small" style="font:600 12px -apple-system,Arial;color:#b8c0d4">· in the match 1–5 or Q switch weapons, G grenade, B mine, P pause</span><div class="wps ${list.length > 4 ? "g6" : "g4"}">${wp}</div><b>Bots</b><div class="row dfs">${df}</div>
       <div class="row" style="margin-top:12px">${btns()}<button class="ab x" data-a="city">← Back to city</button></div>
       <div class="note">No XP or coins in here. XP only comes from real work.</div></div></div>`; }
   function btns() { const won = stage === "over" && ents[0] && playerWon(), nd = nextDiffLabel();
@@ -860,10 +894,10 @@ const Arena = (() => {
   let lastPay = null;
   function payHTML() { let h = ""; if (stage === "over" && lastPay) h += lastPay.note ? `<div class="pay none">${lastPay.note}</div>` : `<div class="pay">+${lastPay.coins} coins · +${lastPay.xp} XP${lastPay.capped ? " · daily Arena cap reached" : ` · ${lastPay.leftC} coins left today`}</div>`;
     else if (typeof arenaToday === "function") { try { const t = arenaToday(); h += `<div class="pay soft">Arena today: ${t.c}/${t.capC} coins · ${t.x}/${t.capX} XP · ${t.w} won of ${t.m}</div>`; } catch (er) {} } return h; }
-  function nextRound() { const ks = Object.keys(DIFF), i = ks.indexOf(opts.diff); if (i < ks.length - 1) opts.diff = ks[i + 1]; else plus++; round++; saveOpts(); startMatch(); }
+  function nextRound() { if (gm() === "house") { if (playerWon()) opts.houseLvl = Math.min(10, hLvl() + 1); saveOpts(); round++; startMatch(); return; } const ks = Object.keys(DIFF), i = ks.indexOf(opts.diff); if (i < ks.length - 1) opts.diff = ks[i + 1]; else plus++; round++; saveOpts(); startMatch(); }
   function toggleMode() { opts.mode = blades() ? "guns" : "blades"; for (const e of ents) scene.remove(e.g); ents = []; stage = "menu"; renderMenu(); helpText(); drawBoard(); banner(blades() ? "BLADES MODE" : "GUNS MODE", blades() ? "#ff4fa3" : "#ffd23f"); sfx("kill"); }
-  function onClick(e) { if (introT > 0 && e.target.closest(".intro")) { endIntro(); return; } const sb = e.target.closest("[data-slot]"); if (sb) { e.stopPropagation(); pickSlot(+sb.dataset.slot); return; } const t = e.target.closest("[data-a],[data-w],[data-d],[data-gm],[data-map],[data-bots],.ttl"); if (!t) return; e.stopPropagation(); audio();
-    if (t.dataset.gm) { opts.gm = t.dataset.gm; saveOpts(); renderMenu(); return; } if (t.dataset.bots) { opts.bots = +t.dataset.bots; saveOpts(); renderMenu(); return; }
+  function onClick(e) { if (introT > 0 && e.target.closest(".intro")) { endIntro(); return; } const sb = e.target.closest("[data-slot]"); if (sb) { e.stopPropagation(); pickSlot(+sb.dataset.slot); return; } const t = e.target.closest("[data-a],[data-w],[data-d],[data-gm],[data-map],[data-bots],[data-hl],.ttl"); if (!t) return; e.stopPropagation(); audio();
+    if (t.dataset.gm) { opts.gm = t.dataset.gm; saveOpts(); renderMenu(); return; } if (t.dataset.hl) { opts.houseLvl = +t.dataset.hl; saveOpts(); renderMenu(); return; } if (t.dataset.bots) { opts.bots = +t.dataset.bots; saveOpts(); renderMenu(); return; }
     if (t.dataset.map) { opts.map = t.dataset.map; saveOpts(); for (const e2 of ents) scene.remove(e2.g); ents = []; stage = "menu"; ensureMap(); cam.userData.init = false; renderMenu(); return; }
     if (t.dataset.a === "hardcore") { opts.hardcore = !opts.hardcore; saveOpts(); t.textContent = opts.hardcore ? "Hardcore ON" : "Hardcore off"; keysHUD(); return; }
     if (t.dataset.a === "music") { opts.music = opts.music === false; saveOpts(); t.textContent = opts.music === false ? "Music off" : "Music on"; if (opts.music === false) Music.stop(); else if (stage === "play") showNP(Music.start()); return; }
@@ -876,16 +910,17 @@ const Arena = (() => {
     const shuffled = NAMES.slice().sort(() => rnd() - .5); ents = [fighter(false, 0, "You", true)];
     if (gm() === "duel") ents.push(fighter(true, 1, shuffled[0], false));
     else if (gm() === "ffa") for (let i = 0; i < (opts.bots || 7); i++) ents.push(fighter(true, i + 1, shuffled[i % shuffled.length], false));
+    else if (gm() === "house") { ents[0].hIdx = 0; for (let i = 0; i < 2; i++) { const a = fighter(true, 0, shuffled[i], true); a.hIdx = i + 1; ents.push(a); } for (let i = 0; i < ESP.length; i++) { const en = fighter(true, 1, shuffled[(2 + i) % shuffled.length], false); en.hIdx = i; en.ai.guard = true; ents.push(en); } }
     else { for (let i = 0; i < 3; i++) ents.push(fighter(true, 0, shuffled[i], true)); for (let i = 0; i < 4; i++) ents.push(fighter(true, 1, shuffled[3 + i], false)); }
-    for (const e of ents) spawn(e); time = 0; clearDrop(); medT = 10; dropT = 20; meds.forEach(m => m.visible = false);
+    for (const e of ents) spawn(e); if (gm() === "house") for (const e of ents) if (e.team === 1) { e.ai.guard = true; e.yaw = rnd() * 6.283; } time = 0; clearDrop(); medT = 10; dropT = gm() === "house" ? 1e9 : 20; meds.forEach(m => m.visible = false);
     for (const r of rockets) scene.remove(r.g); rockets = []; buildVM(); stage = "play"; drawBoard(); renderMenu(); slotsHUD(); keysHUD(); intro(); }
-  function ensureMap() { if (scene && builtMap === (opts.map || "canyon")) return; if (scene) { for (const e of ents) scene.remove(e.g); ents = []; if (vm) { cam.remove(vm); vm = null; } }
-    genLayout(opts.map || "canyon"); smokers = []; flags = []; buildScene(); builtMap = curMap; scene.add(cam); meds = MED.map(() => { const m = medkit.clone(); m.visible = false; scene.add(m); return m; }); flames = []; scene.traverse(o => { if (o.name === "flame" || o.name === "fireLight") flames.push(o); }); puffs = []; rockets = []; booms = []; scorch = []; trail = null; drop = null; }
+  function ensureMap() { if (scene && builtMap === mapKey()) return; if (scene) { for (const e of ents) scene.remove(e.g); ents = []; if (vm) { cam.remove(vm); vm = null; } }
+    genLayout(mapKey()); smokers = []; flags = []; buildScene(); builtMap = mapKey(); scene.add(cam); meds = MED.map(() => { const m = medkit.clone(); m.visible = false; scene.add(m); return m; }); flames = []; scene.traverse(o => { if (o.name === "flame" || o.name === "fireLight") flames.push(o); }); puffs = []; rockets = []; booms = []; scorch = []; trail = null; drop = null; }
   function feed(html) { const f = overlay && overlay.querySelector(".feed"); if (!f) return; const d = document.createElement("div"); d.innerHTML = html; f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); }
   function banner(txt, col) { const b = overlay && overlay.querySelector(".ban"); if (!b) return; b.textContent = txt; b.style.color = col; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); }
   function keysHUD() { if (!overlay) return; overlay.classList.toggle("bcam", opts.bodycam !== false); overlay.classList.toggle("hc", !!opts.hardcore); const k = overlay.querySelector(".keys"); if (!k) return; k.classList.toggle("on", opts.keys !== false && !opts.hardcore);
     const G = typeof gunsmith === "function" ? gunsmith() : {}, row = (key, lab, st, ok) => `<div><kbd>${key}</kbd>${lab}${st ? ` <span class="s ${ok ? "g" : ""}">${st}</span>` : ""}</div>`;
-    k.innerHTML = row("H", "BODYCAM", opts.bodycam !== false ? "ON" : "OFF", opts.bodycam !== false) + row("N", "NIGHT VISION", G.nv ? (input.nv ? "ON" : "OFF") : "NO GOGGLES", G.nv && input.nv) + row("T", "LIGHT", G.light ? (input.light ? "ON" : "OFF") : "NOT FITTED", G.light && input.light)
+    k.innerHTML = row("H", "BODYCAM", opts.bodycam !== false ? "ON" : "OFF", opts.bodycam !== false) + row("N", "NIGHT VISION", G.nv ? (input.nv ? "ON" : "OFF") : "NO GOGGLES", G.nv && input.nv) + row("T", G.light ? "LIGHT" : gm() === "house" ? "HELMET TORCH" : "LIGHT", G.light || gm() === "house" ? (input.light ? "ON" : "OFF") : "NOT FITTED", (G.light || gm() === "house") && input.light)
       + row("K", "LASER", G.laser ? (input.laser ? "ON" : "OFF") : "NOT FITTED", G.laser && input.laser) + row("X", "FIRE MODE", (opts.fire || "auto").toUpperCase(), true) + row("Z", "CHANGE SIGHT", G.sights && G.sights.length ? (G.sight || "IRON").toUpperCase() : "IRON ONLY")
       + row("Q", "", "") .replace("<kbd>Q</kbd>", "<kbd>Q</kbd><kbd>E</kbd>LEAN") + row("C", "CROUCH") + row("R", "RELOAD") + row("I", "HIDE THIS PANEL"); }
   function headSfx() { const a = audio(); if (!a) return; const t = a.currentTime; for (const [f, v] of [[2200, .07], [3300, .045], [1100, .05]]) { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .34); } }
@@ -900,7 +935,8 @@ const Arena = (() => {
   function hudTick() { if (!overlay || !ents.length) return; const me = ents[0], q = s => overlay.querySelector(s);
     const bt = q(".bwc .bt"); if (bt && opts.bodycam !== false) { const d = new Date(), z = n => String(n).padStart(2, "0"), off = -d.getTimezoneOffset(); bt.textContent = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} ${off >= 0 ? "+" : "-"}${z(Math.abs(off) / 60 | 0)}${z(Math.abs(off) % 60)}`; }
     q(".rnd").textContent = `${MODES[gm()].toUpperCase()} · FIRST TO ${GOAL()} · ROUND ${round} · ${D().label.toUpperCase()}`;
-    if (gm() === "tdm") { q(".l0").textContent = "BLUE"; q(".l1").textContent = "RED"; q(".k0").textContent = teamScore[0]; q(".k1").textContent = teamScore[1]; }
+    if (gm() === "house") { q(".rnd").textContent = `CLEAR HOUSE · LEVEL ${hLvl()}/10 · ${D().label.toUpperCase()}`; q(".l0").textContent = "SQUAD"; q(".l1").textContent = "HOSTILES"; q(".k0").textContent = ents.filter(o => o.team === 0 && o.alive).length; q(".k1").textContent = ents.filter(o => o.team === 1 && o.alive).length; }
+    else if (gm() === "tdm") { q(".l0").textContent = "BLUE"; q(".l1").textContent = "RED"; q(".k0").textContent = teamScore[0]; q(".k1").textContent = teamScore[1]; }
     else { const lead = ents.slice(1).reduce((a, b) => b.kills > a.kills ? b : a, ents[1]); q(".l0").textContent = "YOU"; q(".l1").textContent = gm() === "duel" ? lead.name.toUpperCase() : "LEAD " + lead.name.toUpperCase(); q(".k0").textContent = me.kills; q(".k1").textContent = lead.kills; }
     q(".thr").textContent = blades() ? "" : `G GRENADE ×${me.nades}   B MINE ×${me.mines}`;
     const bd = q(".board"); if (input.tab) { const rows = ents.slice().sort((a, b) => b.kills - a.kills || a.deaths - b.deaths); bd.style.display = "block"; bd.innerHTML = `<table><tr><th></th><th>K</th><th>D</th></tr>${rows.map(e => `<tr class="${e === me ? "me" : !enemy(me, e) ? "al" : "en"}"><td>${e === me ? "YOU" : e.name.toUpperCase()}</td><td>${e.kills}</td><td>${e.deaths}</td></tr>`).join("")}</table>`; } else bd.style.display = "none"; q(".hpn").textContent = Math.max(0, Math.ceil(me.hp)) + (me.armor > 0 ? "  +" + Math.ceil(me.armor) : ""); const em = q(".hpi em"); em.style.width = Math.max(0, me.hp) + "%"; em.style.background = me.hp > 50 ? "" : me.hp > 25 ? "linear-gradient(#ffe066,#f5a623)" : "linear-gradient(#ff8a8a,#e03c31)";
@@ -908,7 +944,7 @@ const Arena = (() => {
     if (me.W.melee) { q(".am").textContent = me.dashCd > 0 ? "DASH " + me.dashCd.toFixed(1) + "s" : "DASH READY"; q(".rel em").style.width = Math.round((1 - me.dashCd / 1.6) * 100) + "%"; }
     else if (me.W.heatPerShot) { q(".am").textContent = me.over > 0 ? `COOLING ${me.over.toFixed(1)}s` : `HEAT ${Math.round((me.heat || 0) * 100)}%`; q(".rel em").style.width = Math.round((me.heat || 0) * 100) + "%"; q(".rel em").style.background = me.heat > .75 || me.over > 0 ? "#ff6a2a" : ""; }
     else { q(".am").textContent = me.rel > 0 ? "RELOADING" : me.W.spin && me.spin < 1 && (input.fire || input.tfire) ? "SPINNING UP" : `${me.mag} / 60`; q(".rel em").style.width = me.rel > 0 ? Math.round((1 - me.rel / me.W.reload) * 100) + "%" : "0"; }
-    const any = meds.some(m => m.visible); q(".timers").textContent = (any ? "Medkits on the field" : `Medkits in ${Math.ceil(medT)}s`) + " · " + (drop ? (drop.landed ? "Armour on the field" : "Armour dropping") : `Armour drop in ${Math.ceil(dropT)}s`);
+    const any = meds.some(m => m.visible); q(".timers").textContent = (any ? "Medkits on the field" : `Medkits in ${Math.ceil(medT)}s`) + (gm() === "house" ? "" : " · " + (drop ? (drop.landed ? "Armour on the field" : "Armour dropping") : `Armour drop in ${Math.ceil(dropT)}s`));
     if (input.mouse && !input.touch && !input.fp) { const xh = q(".xh"), hm = q(".hitm"); xh.style.display = stage === "play" ? "block" : "none"; xh.style.left = hm.style.left = input.mouse.px + "px"; xh.style.top = hm.style.top = input.mouse.py + "px"; } }
 
   function heatFx(e, dt) { const m = (!e.isBot && input.fp && vm ? vm.userData.model : e.gun).userData.barrel; if (m) m.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { if (!o.material._hot) { o.material = o.material.clone(); o.material._hot = true; } o.material.emissive.setRGB(e.heat * 1.4, e.heat * .35, 0); } });
@@ -930,7 +966,7 @@ const Arena = (() => {
     g.restore(); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(W2 / 2, W2 / 2 - 8); g.lineTo(W2 / 2 - 6, W2 / 2 + 6); g.lineTo(W2 / 2 + 6, W2 / 2 + 6); g.fill();
     g.strokeStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.moveTo(W2 / 2, W2 / 2); g.lineTo(W2 / 2 - W2 * .35, W2 * .08); g.moveTo(W2 / 2, W2 / 2); g.lineTo(W2 / 2 + W2 * .35, W2 * .08); g.stroke(); }
   const INTRO = 4.2; let introHold = false, introT = 0, introAt = 0, icv = null, isparks = [];
-  const introCard = () => `${MODES[gm()].toUpperCase()}  ·  ${MAPS[curMap || opts.map || "canyon"].name.toUpperCase()}  ·  ROUND ${round}  ·  ${D().label.toUpperCase()}${blades() ? "  ·  BLADES" : ""}`;
+  const introCard = () => gm() === "house" ? `CLEAR HOUSE  ·  LEVEL ${hLvl()} OF 10  ·  ${hLvl() >= 7 ? "LIGHTS OUT" : hLvl() >= 4 ? "LOW LIGHT" : "LIGHTS ON"}  ·  ${D().label.toUpperCase()}` : `${MODES[gm()].toUpperCase()}  ·  ${MAPS[curMap || opts.map || "canyon"].name.toUpperCase()}  ·  ROUND ${round}  ·  ${D().label.toUpperCase()}${blades() ? "  ·  BLADES" : ""}`;
   function intro() { const el = overlay && overlay.querySelector(".intro"); if (!el) return; introT = INTRO; introAt = performance.now(); el.className = "intro on";
     el.innerHTML = `<canvas class="icv"></canvas><div class="skip">click to skip</div>`; icv = el.querySelector(".icv"); const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     icv.width = Math.max(480, (r.width || 1280) * dpr) | 0; icv.height = Math.max(300, (r.height || 800) * dpr) | 0;
@@ -996,9 +1032,9 @@ const Arena = (() => {
     vm.userData = {model, kick: 0, adsK: 0, sx: 0, sy: 0, base: W.melee ? new THREE.Vector3(.22, -.2, -.48) : new THREE.Vector3(.15, -.125, -.4), ads: new THREE.Vector3(0, -(model.userData.sightY || .09) * sc, -.34)};
     vm.position.copy(vm.userData.base); vm.traverse(o => { o.castShadow = false; o.renderOrder = 5; }); cam.add(vm); vm.visible = input.fp; }
   let flashL = null, laserL = null, laserDot = null;
-  function attTick(me, u) { const A3 = attFor(me.W), lightOn = !!(A3 && A3.light && input.light && me.alive), laserOn = !!(A3 && A3.laser && input.laser && me.alive);
+  function attTick(me, u) { const A3 = attFor(me.W), torch = gm() === "house" && !(A3 && A3.light), lightOn = !!(((A3 && A3.light) || torch) && input.light && me.alive), laserOn = !!(A3 && A3.laser && input.laser && me.alive);
     if (!flashL && cam) { flashL = new THREE.SpotLight(0xfff2dc, 0, 30, .4, .6, 1.6); flashL.position.set(.06, -.08, -1.05); cam.add(flashL); flashL.target.position.set(.03, -.1, -6); cam.add(flashL.target); }
-    if (flashL) flashL.intensity = lightOn ? 1.4 : 0;
+    if (flashL) flashL.intensity = lightOn ? (torch ? .9 : 1.4) : 0;
     if (!laserL && scene) { const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3)); laserL = new THREE.Line(lg, new THREE.LineBasicMaterial({color: 0xff2020, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false})); laserL.frustumCulled = false; scene.add(laserL);
       laserDot = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), glow(0xff2020, 4)); scene.add(laserDot); }
     if (!laserL) return; laserL.visible = laserDot.visible = laserOn; if (!laserOn || !u.model.userData.laserAt) return;
@@ -1019,7 +1055,7 @@ const Arena = (() => {
     if (down && e.code === "KeyH" && !e.repeat) { opts.bodycam = opts.bodycam === false; saveOpts(); banner(opts.bodycam ? "BODYCAM ON" : "BODYCAM OFF", "#ffd23f"); keysHUD(); return; }
     if (down && !e.repeat && ["KeyZ", "KeyT", "KeyK", "KeyN"].includes(e.code)) { const G = gunsmith(), me = ents[0];
       if (e.code === "KeyZ") { const list = [null].concat(G.sights); if (list.length < 2) { banner("BUY SIGHTS IN THE GUNSMITH", "#ff9a3c"); return; } opts.sight = list[(list.indexOf(G.sight) + 1) % list.length]; saveOpts(); if (me) attachWeapon(me); buildVM(); banner("SIGHT: " + ({red: "RED DOT", holo: "HOLO", scope: "4× SCOPE"}[opts.sight] || "STANDARD"), "#ffd23f"); }
-      if (e.code === "KeyT") { if (!G.light) { banner("NO WEAPON LIGHT FITTED", "#ff9a3c"); return; } input.light = !input.light; sfx("reload"); }
+      if (e.code === "KeyT") { if (!G.light && gm() !== "house") { banner("NO WEAPON LIGHT FITTED", "#ff9a3c"); return; } input.light = !input.light; sfx("reload"); }
       if (e.code === "KeyK") { if (!G.laser) { banner("NO LASER FITTED", "#ff9a3c"); return; } input.laser = !input.laser; }
       if (e.code === "KeyN") { if (!G.nv) { banner("NO NIGHT-VISION GOGGLES", "#ff9a3c"); return; } input.nv = !input.nv; banner(input.nv ? "NIGHT VISION ON" : "NIGHT VISION OFF", "#7dff9a"); }
       keysHUD(); return; }
@@ -1065,6 +1101,7 @@ const Arena = (() => {
     if (ticker) ticker.offset.x = (ticker.offset.x + dt * .04) % 1;
     const orb = scene.getObjectByName("orb"); if (orb) { orb.rotation.y += dt * 1.5; orb.position.y = 3.9 + Math.sin(t * 2) * .12; }
     for (const o of flags) o.rotation.y = Math.sin(t * 3 + o.position.x) * .25;
+    for (const l of lamps) l.intensity = l.userData.base * (l.userData.flick && Math.sin(t * 23 + l.position.x) > .93 ? .15 : 1);
     for (const f of flames) { const k = .8 + Math.sin(t * 17 + f.position.x * 3) * .15 + Math.sin(t * 29 + f.position.z) * .1; if (f.isLight) f.intensity = 1.3 * k; else f.scale.set(1, k * 1.2, 1); }
     if (dust && ents[0]) { dust.position.set(ents[0].x, 0, ents[0].z); dust.rotation.y += dt * .02; const pp = dust.geometry.attributes.position; const fall = dust.userData.fall || .08, top = dust.userData.top || 6, step = fall < -.5 ? 1 : 7; for (let i = 0; i < pp.count; i += step) { let y = pp.getY(i) + fall * dt * (step === 1 ? 1 : 1); if (y < 0) y += top; if (y > top) y -= top; pp.setY(i, y); if (step === 1) pp.setX(i, pp.getX(i) + Math.sin(t + i) * dt * .15); } pp.needsUpdate = true; }
     smokeT -= dt; if (smokeT <= 0 && smokers.length) { smokeT = .12; const sp = smokers[Math.floor(rnd() * smokers.length)]; puff(new THREE.Vector3(sp[0] + (rnd() - .5) * .6, sp[1], sp[2] + (rnd() - .5) * .6), true); }
@@ -1105,7 +1142,7 @@ const Arena = (() => {
         e.crouchK = (e.crouchK || 0) + ((e.crouch ? 1 : 0) - (e.crouchK || 0)) * Math.min(1, dt * 10); if (e.crouchK > .02) { const k = e.crouchK; u.legL.rotation.x = -1.3 * k + u.legL.rotation.x * .3; u.legR.rotation.x = -1.1 * k + u.legR.rotation.x * .3; if (u.kneeL) { u.kneeL.rotation.x = 2.0 * k; u.kneeR.rotation.x = 1.8 * k; } g.position.y -= .36 * k; } if (!e.W.melee) e.gun.position.z = .12 - (e.cd > 0 && e.flashT > 0 ? .04 : 0);
         e.fg.scale.x = Math.max(.001, e.hp / e.maxHp); e.fg.position.x = -.44 * (1 - e.fg.scale.x); e.fg.material.color.setHex(e.hp > e.maxHp * .5 ? 0x39ff88 : e.hp > e.maxHp * .25 ? 0xffc83d : 0xff4d4d);
         e.ag.visible = e.armor > 0; e.ag.scale.x = Math.max(.001, e.armor / 100); e.ag.position.x = -.44 * (1 - e.ag.scale.x); e.vest.visible = e.armor > 0 && e.alive; e.vest.material.opacity = .45 + e.armor / 200; e.vest.material.emissiveIntensity = .4 + Math.sin(t * 5) * .2;
-        e.hpBar.visible = !(input.fp && !e.isBot); e.hpBar.quaternion.copy(cam.quaternion); const pw = g.getWorldQuaternion(new THREE.Quaternion()).invert(); e.hpBar.quaternion.premultiply(pw); }
+        e.hpBar.visible = !(input.fp && !e.isBot) && !(gm() === "house" && ents[0] && enemy(ents[0], e)); e.hpBar.quaternion.copy(cam.quaternion); const pw = g.getWorldQuaternion(new THREE.Quaternion()).invert(); e.hpBar.quaternion.premultiply(pw); }
       hudTick(); mmT -= dt; if (mmT <= 0) { mmT = .05; minimap(); }
     }
     stepRockets(dt); stepThrown(dt, t); stepFx(dt);
@@ -1143,5 +1180,5 @@ const Arena = (() => {
     addEventListener("keydown", kd, true); addEventListener("keyup", ku, true); addEventListener("pointermove", onMove); c.cv.addEventListener("pointerdown", onDown); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp); c.cv.addEventListener("contextmenu", noCtx); c.cv.addEventListener("wheel", onWheel, {passive: false}); }
   function stop() { active = false; Music.stop(); if (!ctx) return; removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("pointermove", onMove); ctx.cv.removeEventListener("pointerdown", onDown); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp); ctx.cv.removeEventListener("contextmenu", noCtx); ctx.cv.removeEventListener("wheel", onWheel);
     if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} ctx.cv.style.cursor = ""; if (overlay) overlay.remove(); overlay = null; if (stage === "play" || stage === "pause" || stage === "end") stage = "menu"; }
-  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _equip: id => equip(ents[0], id), _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _pitch: v => { input.pitch = v; }, _clear: (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [tw] = rayWall(a.x, a.z, (b.x - a.x) / d, (b.z - a.z) / d, false); return tw > d; }, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length, _music: Music, _intro: () => introT, _drawIntro: t => drawIntro(t), _introHold: v => { introHold = v; if (v) intro(); }, _thrown: () => nades.map(n => ({x: n.m.position.x, y: n.m.position.y, z: n.m.position.z})), _mines: () => mines.length};
+  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _equip: id => equip(ents[0], id), _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _pitch: v => { input.pitch = v; }, _clear: (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [tw] = rayWall(a.x, a.z, (b.x - a.x) / d, (b.z - a.z) / d, false); return tw > d; }, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length, _opts: () => opts, _music: Music, _hurt: (a, v, d) => hurt(a, v, d, new THREE.Vector3(v.x, 1, v.z)), _intro: () => introT, _drawIntro: t => drawIntro(t), _introHold: v => { introHold = v; if (v) intro(); }, _thrown: () => nades.map(n => ({x: n.m.position.x, y: n.m.position.y, z: n.m.position.z})), _mines: () => mines.length};
 })();
