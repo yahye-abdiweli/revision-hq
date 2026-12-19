@@ -429,10 +429,10 @@ const Arena = (() => {
       <div class="hp"><i class="ar"><em style="width:0"></em></i><b class="hpn">100</b><i class="hpi"><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
       <div class="timers"></div><div class="help"></div>
       <div class="joy"><i></i></div><button class="tfire">FIRE</button><button class="trel">R</button>
-      <button class="ab x back" data-a="city" title="Leave (L)">← City (L)</button><button class="ab x mute" data-a="mute">${opts.mute ? "Sound off" : "Sound on"}</button><button class="ab x cam" data-a="cam" title="First person (F)">${input.fp ? "3rd person" : "1st person"}</button><div class="menuwrap"></div>`;
+      <button class="ab x back" data-a="city" title="Leave (L)">← City (L)</button><button class="ab x mute" data-a="mute">${opts.mute ? "Sound off" : "Sound on"}</button><button class="ab x cam" data-a="cam" title="First person (V)">${input.fp ? "3rd person" : "1st person"}</button><div class="menuwrap"></div>`;
     overlay.addEventListener("click", onClick); bindTouchButtons(); renderMenu(); helpText();
   }
-  function helpText() { if (!overlay) return; overlay.querySelector(".help").textContent = (input.fp ? "WASD move · mouse look" : "WASD move · mouse aim") + (blades() ? " · click to slash · Space dash" : " · hold click to fire · R reload") + " · Shift sprint · F view · Esc menu · L leave";
+  function helpText() { if (!overlay) return; overlay.querySelector(".help").textContent = (input.fp ? "WASD move · mouse look" : "WASD move · mouse aim") + (blades() ? " · click to slash · Space dash" : " · hold click to fire · R reload") + " · Shift sprint · V first person · F full screen · Esc pause · L leave";
     overlay.querySelector(".tfire").textContent = blades() ? "SLASH" : "FIRE"; overlay.querySelector(".trel").textContent = blades() ? "DASH" : "R"; overlay.classList.toggle("fp", input.fp); const c = overlay.querySelector(".cam"); if (c) c.textContent = input.fp ? "3rd person" : "1st person"; }
   function renderMenu() { if (!overlay) return; const mw = overlay.querySelector(".menuwrap"); if (stage === "play") { mw.innerHTML = ""; return; }
     const list = blades() ? Object.values(BLADES) : Object.values(WEAPONS), sel = blades() ? opts.blade : opts.weapon;
@@ -485,7 +485,7 @@ const Arena = (() => {
   const KM = {KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "sprint", ShiftRight: "sprint", Space: "fire"};
   const onKey = down => e => { if (!active) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
     if (down && e.code === "Escape") { if (document.pointerLockElement) try { document.exitPointerLock(); } catch (er) {} if (stage === "play") { stage = "pause"; renderMenu(); } else if (stage === "pause") { stage = "play"; renderMenu(); } e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if (down && e.code === "KeyF" && !e.repeat) { setFP(!input.fp); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (down && e.code === "KeyV" && !e.repeat) { setFP(!input.fp); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (down && e.code === "KeyS" && !e.repeat && stage !== "play") { const now = performance.now(); sTaps = sTaps.filter(x => now - x < 800); sTaps.push(now); if (sTaps.length >= 3) { sTaps = []; toggleMode(); } }
     if (down && e.code === "KeyR" && ents[0]) reload(ents[0]);
     if (down && (e.code === "Space" || e.code === "KeyQ") && ents[0] && ents[0].W.melee && stage === "play") { dash(ents[0]); e.preventDefault(); return; }

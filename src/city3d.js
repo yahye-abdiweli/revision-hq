@@ -402,7 +402,7 @@ const City = (() => {
       Arena.start({cv, host, blocky, me: ME, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, keys: () => keys, exit: exitRoom}); return; }
     onEnterBuilding(b);
     if (b.id === "shop") S.shopTab = "home"; if (b.id === "garage") S.shopTab = "garage"; P.x = wx(b.dc); P.z = wz(b.ar); P.yaw = b.face === "s" ? 0 : Math.PI; save(); mode = "room"; room = b; roomScene = buildRoom(b); keys = {}; path = []; overlays(); }
-  function exitRoom() { if (mode === "arena" && Arena) Arena.stop();
+  function exitRoom() { lastRoom = room; if (mode === "arena" && Arena) Arena.stop();
     if (room) { P.x = wx(room.dc); P.z = wz(room.ar) + (room.face === "s" ? .45 : -.45); P.yaw = room.face === "s" ? 0 : Math.PI; if (blocked(P.x, P.z)) P.z = wz(room.ar); save(); }
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
     mode = "city"; room = null; roomScene = null; idle = 0; overlays(); }
@@ -513,7 +513,8 @@ const City = (() => {
   function refresh() { overlays(); }
   /* ---------- teleport: 1 Uni, 2 Gym, 3 Diner, 4 Arena ---------- */
   const TP = {Digit1: "uni", Numpad1: "uni", Digit2: "gym", Numpad2: "gym", Digit3: "kitchen", Numpad3: "kitchen", Digit4: "arena", Numpad4: "arena", Digit5: "library", Numpad5: "library"};
-  function teleport(id) { const b = BLD.find(x => x.id === id); if (!b || !scene) return; if (mode !== "city") { if (room === b) return; exitRoom(); } P.x = wx(b.dc); P.z = wz(b.ar); path = []; keys = {}; if (player) player.position.set(P.x, 0, P.z); camPos && camPos.set(P.x + 14, 18, P.z + 18); enter(b); }
+  let lastRoom = null, fsExitT = 0;
+  function teleport(id) { const b = BLD.find(x => x.id === id); if (!b || !scene) return; if (mode !== "city") { exitRoom(); if (room === null && lastRoom === b) { lastRoom = null; return; } } P.x = wx(b.dc); P.z = wz(b.ar); path = []; keys = {}; if (player) player.position.set(P.x, 0, P.z); camPos && camPos.set(P.x + 14, 18, P.z + 18); enter(b); }
   /* ---------- full screen (the map only) ---------- */
   let fsOn = false;
   const nativeFS = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -525,17 +526,17 @@ const City = (() => {
     else if (nativeFS()) { try { const pr = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
     fsBtn(); if (cv) cv.focus({preventScroll: true});
   }
-  for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { if (!nativeFS() && fsOn) { fsOn = false; if (host) host.classList.remove("fs"); document.body.classList.remove("cityfs-on"); fsBtn(); } });
+  for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { if (!nativeFS() && fsOn) { fsOn = false; fsExitT = performance.now(); if (host) host.classList.remove("fs"); document.body.classList.remove("cityfs-on"); fsBtn(); } });
   addEventListener("keydown", e => {
     if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
     if (e.key === "Meta") { if (!e.repeat && mode === "city") { const now = performance.now(); if (fly.clean && now - fly.metaT < 400) { fly.clean = false; toggleFly(); } else fly.clean = true; fly.metaT = now; } return; } else fly.clean = false;
     if (mode === "city" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.code === "KeyE" && life.nearN) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.code === "Enter" || e.code === "Slash") { openChat(); e.preventDefault(); e.stopImmediatePropagation(); return; } }
-    if (e.code === "KeyF" && mode !== "arena" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (TP[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code === "KeyL" && !e.metaKey && !e.ctrlKey && !e.altKey && (mode === "room" || mode === "arena")) { exitRoom(); e.preventDefault(); e.stopImmediatePropagation(); }
-    else if (e.key === "Escape" && fsOn) { setFS(false); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.key === "Escape" && (fsOn || performance.now() - fsExitT < 400)) { if (fsOn) { setFS(false); fsExitT = performance.now(); } e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   document.addEventListener("click", e => {
     if (e.target.closest && e.target.closest(".ov-fs")) { setFS(); return; }
