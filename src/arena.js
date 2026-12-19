@@ -263,11 +263,16 @@ const Arena = (() => {
     else if (id === "diamond") { poly = S(0xaeeeff, {metalness: .2, roughness: .06, emissive: 0x2a8fb5, emissiveIntensity: .45}); metal = S(0xe8fbff, {metalness: .3, roughness: .08, emissive: 0x5fb8d8, emissiveIntensity: .3}); }
     if (poly && poly.map && !metal) { metal = poly.clone(); metal.color.setScalar(.72); metal.metalness = .35; metal.roughness = .5; }
     return (SKINS[id] = {poly, metal}); }
-  function gunModel(W, skin) {
+  function gunsmith() { const G = Object.assign({sights: []}, (ctx && ctx.gs) || {}); G.sight = G.sights.includes(opts.sight) ? opts.sight : null; return G; }
+  const takesAtt = W => !W.melee && !W.rocket && !W.lob && !W.spin;
+  function attFor(W) { if (!takesAtt(W)) return null; const G = gunsmith(); return {sight: G.sight, light: G.light, laser: G.laser, supp: G.supp, grip: G.grip}; }
+  const myAtt = e => !e.isBot && e === ents[0] ? attFor(e.W) : null;
+  function gunModel(W, skin, att) {
     const sk = skinMats(skin), g = new THREE.Group(), poly = (sk && sk.poly) || S(0x34363b, {roughness: .55, metalness: .2}), metal = (sk && sk.metal) || S(0x4a4d53, {metalness: .75, roughness: .3}), fde = (sk && sk.poly) || S(0x9a8462, {roughness: .65}), dark = poly;
     let barrel = null, mz = W.len + .16, sightY = .09;
     const P = {ar: {rec: .4, bar: .2, hg: .28, mag: "curved", stock: "col", sight: "holo", fde: true, fg: true}, lmg: {rec: .48, bar: .32, hg: .34, mag: "box", stock: "fixed", sight: "red", bipod: true},
       smg: {rec: .28, bar: .08, hg: .14, mag: "straight", stock: "fold", sight: "red"}, sg: {rec: .34, bar: .3, hg: .22, mag: "tube", stock: "fixed", sight: "iron", fde: true}}[W.id];
+    const sk2 = P && att && att.sight ? att.sight : P && P.sight;
     if (P) { const rec = P.rec, front = rec - .15, hgM = P.fde ? fde : poly;
       box(g, .068, .1, rec, metal, 0, 0, rec / 2 - .15); box(g, .05, .014, rec * .95, poly, 0, .057, rec / 2 - .16); for (let z = -.13; z < front - .02; z += .025) box(g, .052, .004, .008, metal, 0, .066, z);
       box(g, .02, .03, .05, metal, .04, .02, .02); // charging handle / ejection port cover
@@ -280,12 +285,14 @@ const Arena = (() => {
       if (P.stock === "col") { cyl(g, .016, .016, .2, metal, 0, .0, -.25, 8).rotation.x = Math.PI / 2; box(g, .05, .11, .05, P.fde ? fde : poly, 0, -.02, -.36); box(g, .052, .12, .015, S(0x111111, {roughness: .9}), 0, -.02, -.39); }
       if (P.stock === "fixed") { const st = box(g, .052, .085, .26, P.fde ? fde : poly, 0, -.02, -.28); st.rotation.x = -.06; box(g, .054, .1, .015, S(0x111111), 0, -.03, -.41); }
       if (P.stock === "fold") { for (const y of [-.02, .03]) box(g, .012, .012, .2, metal, .03, y, -.24); box(g, .015, .08, .02, metal, .03, .0, -.34); }
-      if (P.sight === "holo") { box(g, .05, .025, .08, poly, 0, .078, .1); for (const [x2, y2, w2, h2] of [[-.034, .118, .005, .062], [.034, .118, .005, .062], [0, .149, .073, .005]]) box(g, w2, h2, .06, poly, x2, y2, .1);
+      if (sk2 === "holo") { box(g, .05, .025, .08, poly, 0, .078, .1); for (const [x2, y2, w2, h2] of [[-.034, .118, .005, .062], [.034, .118, .005, .062], [0, .149, .073, .005]]) box(g, w2, h2, .06, poly, x2, y2, .1);
         const gl = new THREE.Mesh(new THREE.PlaneGeometry(.063, .058), new THREE.MeshBasicMaterial({color: 0x9fd8ff, transparent: true, opacity: .12, depthWrite: false})); gl.position.set(0, .118, .1); g.add(gl);
         const ret = new THREE.Mesh(new THREE.RingGeometry(.007, .009, 20), glow(0xff3030, 3)); ret.position.set(0, .118, .095); ret.rotation.y = Math.PI; g.add(ret); const dot = new THREE.Mesh(new THREE.CircleGeometry(.0018, 8), glow(0xff3030, 3)); dot.position.set(0, .118, .094); dot.rotation.y = Math.PI; g.add(dot); sightY = .118; }
-      if (P.sight === "red") { cyl(g, .022, .022, .08, poly, 0, .092, .08, 16).rotation.x = Math.PI / 2; const dot = new THREE.Mesh(new THREE.CircleGeometry(.003, 8), glow(0xff2a2a, 3)); dot.position.set(0, .092, .04); dot.rotation.y = Math.PI; g.add(dot); sightY = .092; }
-      if (P.sight === "iron") { box(g, .006, .03, .006, metal, 0, .072, mz - .05); box(g, .03, .02, .01, metal, 0, .07, -.05); sightY = .08; }
-      if (P.fg) box(g, .028, .075, .03, poly, 0, -.075, front + P.hg * .55);
+      if (sk2 === "red") { cyl(g, .022, .022, .08, poly, 0, .092, .08, 16).rotation.x = Math.PI / 2; const dot = new THREE.Mesh(new THREE.CircleGeometry(.003, 8), glow(0xff2a2a, 3)); dot.position.set(0, .092, .04); dot.rotation.y = Math.PI; g.add(dot); sightY = .092; }
+      if (sk2 === "iron") { box(g, .006, .03, .006, metal, 0, .072, mz - .05); box(g, .03, .02, .01, metal, 0, .07, -.05); sightY = .08; }
+      if (sk2 === "scope") { for (const z of [-.02, .14]) box(g, .02, .03, .02, metal, 0, .07, z); cyl(g, .027, .027, .24, poly, 0, .104, .06, 16).rotation.x = Math.PI / 2; for (const [z, r] of [[-.07, .033], [.19, .036]]) cyl(g, r, r, .04, poly, 0, .104, z, 16).rotation.x = Math.PI / 2;
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(.026, 16), S(0x1b3a5c, {metalness: .9, roughness: .05, emissive: 0x0a2240, emissiveIntensity: .6})); lens.position.set(0, .104, .211); g.add(lens); sightY = .104; g.userData.scope = true; }
+      if (P.fg || (att && att.grip)) box(g, .028, .075, .03, poly, 0, -.075, front + P.hg * .55);
       if (P.bipod) for (const x2 of [-.025, .025]) box(g, .008, .008, .2, metal, x2, -.04, front + P.hg - .05);
       g.userData.grip = new THREE.Vector3(0, -.1, -.06); g.userData.fore = new THREE.Vector3(0, -.045, front + P.hg * .55); }
     else if (W.small) { box(g, .036, .045, W.len, metal, 0, .03, W.len / 2 - .08); box(g, .032, .03, W.len * .85, poly, 0, -.005, W.len / 2 - .1); const gr = box(g, .032, .1, .05, poly, 0, -.06, -.06); gr.rotation.x = .25;
@@ -304,6 +311,11 @@ const Arena = (() => {
       g.userData.grip = new THREE.Vector3(0, -.11, -.08); g.userData.fore = new THREE.Vector3(0, .14, -.05); }
     const flash = new THREE.Sprite(new THREE.SpriteMaterial({map: flashTex(), color: 0xffd28a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false})); flash.scale.setScalar(W.id === "rpg" || W.id === "sg" ? .7 : .42); flash.position.set(0, .005, mz + .04); flash.visible = false; g.add(flash);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    if (att) { const z0 = mz;
+      if (att.light) { cyl(g, .015, .015, .07, metal, .032, -.012, z0 - .13, 12).rotation.x = Math.PI / 2; const ln = new THREE.Mesh(new THREE.CircleGeometry(.013, 12), glow(0xfff6d8, 2)); ln.position.set(.032, -.012, z0 - .094); g.add(ln); }
+      if (att.laser) { box(g, .02, .022, .055, poly, -.03, -.014, z0 - .13); const ld = new THREE.Mesh(new THREE.CircleGeometry(.005, 8), glow(0xff1a1a, 4)); ld.position.set(-.03, -.014, z0 - .101); g.add(ld); g.userData.laserAt = new THREE.Vector3(-.03, -.014, z0 - .1); }
+      if (att.supp) { cyl(g, .021, .021, .17, poly, 0, .005, z0 + .075, 14).rotation.x = Math.PI / 2; mz = z0 + .17; } }
+    if (flash && att && att.supp) flash.scale.setScalar(.01);
     g.userData = Object.assign(g.userData, {flash, barrel, muzzle: new THREE.Vector3(0, .005, mz), sightY}); return g; }
   function bladeModel(W) { const g = new THREE.Group(), edge = glow(W.col, 2.2), steel = S(0xdfe6ee, {metalness: .75, roughness: .2}), grip = S(0x1d1f26, {roughness: .7}), gold = S(0xffc83d, {metalness: .7, roughness: .3});
     if (W.id === "axe") { cyl(g, .03, .03, W.len, S(0x5a3d22, {roughness: .8}), 0, W.len / 2 - .2, 0, 8); const head = box(g, .36, .26, .04, steel, .14, W.len - .28, 0); box(g, .02, .26, .05, edge, .32, W.len - .28, 0); box(g, .12, .08, .06, gold, -.06, W.len - .28, 0); }
@@ -333,7 +345,7 @@ const Arena = (() => {
   function attachWeapon(e) { const u = e.g.userData, W = e.W; for (const o of [e.gun, e.g2]) if (o && o.parent) o.parent.remove(o); e.g2 = null;
     if (W.melee) { e.gun = bladeModel(W); const hand = u.elbowR || u.armR; e.gun.position.set(0, hand === u.armR ? -.42 : (u.handY || -.22), .02); e.gun.rotation.x = .9; hand.add(e.gun);
       if (W.id === "dagger") { e.g2 = bladeModel(W); e.g2.position.copy(e.gun.position); e.g2.rotation.x = .9; (u.elbowL || u.armL).add(e.g2); } }
-    else { e.gun = gunModel(W, e.isBot ? null : ctx && ctx.camo); const gp = u.gunPos || [.08, .86, .12]; e.gun.position.set(gp[0], gp[1] + (W.small ? .04 : 0), gp[2] + (W.small ? .1 : 0)); e.g.add(e.gun); }
+    else { e.gun = gunModel(W, e.isBot ? null : ctx && ctx.camo, e.isBot ? null : attFor(W)); const gp = u.gunPos || [.08, .86, .12]; e.gun.position.set(gp[0], gp[1] + (W.small ? .04 : 0), gp[2] + (W.small ? .1 : 0)); e.g.add(e.gun); }
     e.gun.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
   function equip(e, id) { const W = blades() ? BLADES[id] : WEAPONS[id]; if (!W || W === e.W) return; if (!e.W.melee) e.ammo[e.W.id] = e.mag;
     e.W = W; e.mag = W.melee ? 0 : (e.ammo[id] != null ? e.ammo[id] : W.mag); e.rel = 0; e.spin = 0; e.swingT = 0; e.cd = 0; e.swap = .35; attachWeapon(e);
@@ -569,12 +581,13 @@ const Arena = (() => {
   function shoot(e) {
     const W = e.W; e.mag--; e.shots++;
     if (W.heatPerShot) { e.heat = (e.heat || 0) + W.heatPerShot; if (e.heat >= 1) { e.heat = 1; e.over = W.cool; e.spin = 0; sfx("reload"); if (!e.isBot) banner("OVERHEATED", "#ff7a3c"); } } e.flashT = .045; const fl = (!e.isBot && input.fp && vm) ? vm.userData.model.userData.flash : e.gun.userData.flash; fl.visible = true; fl.material.rotation = rnd() * 6;
-    const mz = muzzleOf(e); fx.light.position.copy(mz); fx.light.intensity = W.rocket ? 5 : 3; sfx("shot", W, e.isBot); if (!W.rocket) shell(e);
-    if (!e.isBot) { shake = Math.max(shake, W.rocket ? .25 : W.id === "sg" ? .12 : .025); if (vm) vm.userData.kick = Math.min(.09, (vm.userData.kick || 0) + (W.rocket ? .2 : W.id === "sg" ? .07 : .012 + W.dmg / 2500)); input.kick = Math.min(.09, (input.kick || 0) + (W.rocket ? .06 : .006 + W.dmg / 3000)); if (input.fp) e.yaw += (rnd() - .5) * .004; }
-    e.lastShot = performance.now(); hearShot(e);
+    const A2 = myAtt(e), sup = !!(A2 && A2.supp), gr = A2 && A2.grip ? .6 : 1; if (sup) fl.visible = false;
+    const mz = muzzleOf(e); fx.light.position.copy(mz); fx.light.intensity = sup ? 0 : W.rocket ? 5 : 3; sfx("shot", W, e.isBot || sup); if (!W.rocket) shell(e);
+    if (!e.isBot) { shake = Math.max(shake, (W.rocket ? .25 : W.id === "sg" ? .12 : .025) * gr); if (vm) vm.userData.kick = Math.min(.09, (vm.userData.kick || 0) + (W.rocket ? .2 : W.id === "sg" ? .07 : .012 + W.dmg / 2500) * gr); input.kick = Math.min(.09, (input.kick || 0) + (W.rocket ? .06 : .006 + W.dmg / 3000) * gr); if (input.fp) e.yaw += (rnd() - .5) * .004; }
+    e.lastShot = sup ? 0 : performance.now(); hearShot(e, sup ? 9 : 30);
     if (W.lob) { throwNade(e, {speed: 15, up: 3.4, fuse: 1.8, dmg: W.dmg, splash: W.splash, impact: true, from: mz}); return; }
     if (W.rocket) { const a = e.yaw + (rnd() - .5) * 2 * W.spread; rocket(e, mz, a); if (e.gun.userData.loaded) e.gun.userData.loaded.visible = e.mag > 0; return; }
-    const spr = W.spread * (e.moving ? 1.7 : 1) * (e.crouch ? .7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1); e.bloom = Math.min(1.2, e.bloom + .12); const hitsBy = new Map(), at = new Map(), heads = new Map();
+    const spr = W.spread * (e.moving ? 1.7 : 1) * (e.crouch ? .7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1) * (A2 && A2.laser && input.laser && !(vm && vm.userData.adsK > .5) ? .6 : 1); e.bloom = Math.min(1.2, e.bloom + .12 * gr); const hitsBy = new Map(), at = new Map(), heads = new Map();
     const ln = !e.isBot && input.fp ? (input.leanK || 0) * .42 : 0, sx = e.x - Math.cos(e.yaw) * ln, sz = e.z + Math.sin(e.yaw) * ln;
     for (let p = 0; p < (W.pellets || 1); p++) { const a = e.yaw + (rnd() - .5) * 2 * spr, dx = Math.sin(a), dz = Math.cos(a); let [tw] = rayWall(sx, sz, dx, dz, e.crouch); let hitT = Infinity, hitE = null;
       for (const foe of ents) { if (!foe.alive || !enemy(e, foe)) continue; const fx2 = foe.x - sx, fz2 = foe.z - sz, b = fx2 * dx + fz2 * dz, c = fx2 * fx2 + fz2 * fz2 - .44 * .44, disc = b * b - c; if (disc < 0 || b <= 0) continue; let th = b - Math.sqrt(disc);
@@ -585,7 +598,7 @@ const Arena = (() => {
         if (head) { heads.set(hitE, true); end.y = hitE.crouch ? 1.22 : 1.7; } hitsBy.set(hitE, (hitsBy.get(hitE) || 0) + W.dmg * fall * (opts.hardcore ? (head ? 3.2 : 2.2) : (head ? 1.6 : 1)) * (.92 + rnd() * .16)); at.set(hitE, end); } else if (p < 3) sparks(end, 3); }
     for (const [foe, dmg] of hitsBy) hurt(e, foe, dmg, at.get(foe), null, heads.get(foe)); }
   /* bots hear gunfire: position known roughly, error grows with distance (Close Quarters-style "facts") */
-  function hearShot(e) { for (const o of ents) { if (!o.isBot || !o.alive || !enemy(o, e)) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d > 30 || los(o, e)) continue; const er = d * .18; o.ai.heard = {x: e.x + (rnd() - .5) * er, z: e.z + (rnd() - .5) * er, t: 0, who: e}; } }
+  function hearShot(e, R0 = 30) { for (const o of ents) { if (!o.isBot || !o.alive || !enemy(o, e)) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d > R0 || los(o, e)) continue; const er = d * .18; o.ai.heard = {x: e.x + (rnd() - .5) * er, z: e.z + (rnd() - .5) * er, t: 0, who: e}; } }
   function trigger(e, held, dt) {
     e.cd -= dt; e.bloom = Math.max(0, e.bloom - dt * (held ? .6 : 2.2)); e.flashT -= dt; if (e.flashT <= 0) { e.gun.userData.flash && (e.gun.userData.flash.visible = false); if (vm && vm.userData.model.userData.flash) vm.userData.model.userData.flash.visible = false; }
     if (e.swap > 0) { e.swap -= dt; return; }
@@ -804,13 +817,14 @@ const Arena = (() => {
 .ov-arena.fp.bcam .bwc{display:block}.ov-arena .keys{position:absolute;left:14px;bottom:110px;display:none;background:rgba(10,12,14,.55);border-radius:6px;padding:8px 10px;font:500 12px "Helvetica Neue",Arial;letter-spacing:.5px;color:#d9dde3}.ov-arena.fp .keys.on{display:block}
 .ov-arena .keys div{display:flex;align-items:center;gap:8px;margin:3px 0}.ov-arena .keys kbd{min-width:20px;padding:2px 5px;border:1px solid #8a9099;border-radius:4px;text-align:center;font:600 11px "Helvetica Neue",Arial;color:#fff;background:rgba(0,0,0,.35)}.ov-arena .keys .s{color:#ff9a3c;font-weight:600}.ov-arena .keys .s.g{color:#7dff9a}
 .ov-arena.hc .xh,.ov-arena.hc .ammo,.ov-arena.hc .mm,.ov-arena.hc .slots,.ov-arena.hc .help,.ov-arena.hc .thr,.ov-arena.hc .hitm,.ov-arena.hc .wn,.ov-arena.hc .stance{display:none!important}
+.ov-arena .scopeov{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 31vmin,#000 31.4vmin);pointer-events:none}.ov-arena.scoped .scopeov{display:block}.ov-arena .scopeov i{position:absolute;left:50%;top:50%;width:62vmin;height:62vmin;margin:-31vmin 0 0 -31vmin;border-radius:50%;box-shadow:inset 0 0 40px 10px #000;background:linear-gradient(#000,#000) center/1.5px 100% no-repeat,linear-gradient(#000,#000) center/100% 1.5px no-repeat}.ov-arena.scoped .xh,.ov-arena.scoped .slots{display:none!important}
 .ov-arena .stance{position:absolute;left:18px;bottom:66px;font:700 11px "Helvetica Neue",Arial;letter-spacing:3px;color:#e8dcc4;text-shadow:0 1px 3px #000;display:none}.ov-arena.crouched .stance{display:block}
 .ov-arena .tduck{position:absolute;right:92px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 11px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tduck{display:block}
 .ov-arena .tads{position:absolute;right:20px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 12px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tads{display:block}.ov-arena .ttl{cursor:default;pointer-events:auto}@media(max-width:640px){.ov-arena .wps.g6{grid-template-columns:repeat(2,1fr)}.ov-arena .timers{bottom:44px}.ov-arena .cam{top:52px;right:10px}}`;
   function attach(host) {
     if (!document.getElementById("arena-css")) { const st = document.createElement("style"); st.id = "arena-css"; document.head.appendChild(st); } document.getElementById("arena-css").textContent = css;
     overlay = document.createElement("div"); overlay.className = "ov-arena" + (input.touch ? " touch" : "") + (input.fp ? " fp" : ""); host.appendChild(overlay);
-    overlay.innerHTML = `<div class="vig"></div><div class="grain"></div><canvas class="mm" width="170" height="170"></canvas><div class="kp"></div><div class="intro"></div><div class="np"></div><div class="bwc"><div class="bt"></div><div class="bi">HQ ARENA CAM · BWC-1 YA07</div><div class="blogo"><svg viewBox="0 0 100 100" width="34" height="34"><polygon points="50,6 90,28 90,72 50,94 10,72 10,28" fill="none" stroke="#ffd23f" stroke-width="9"/><circle cx="50" cy="50" r="13" fill="#ffd23f"/></svg></div><div class="rec"><i></i>REC</div></div><div class="keys"></div><div class="xh"></div><div class="hitm"></div><div class="ddi"></div><div class="ban"></div><div class="feed"></div>
+    overlay.innerHTML = `<div class="vig"></div><div class="grain"></div><canvas class="mm" width="170" height="170"></canvas><div class="kp"></div><div class="intro"></div><div class="np"></div><div class="bwc"><div class="bt"></div><div class="bi">HQ ARENA CAM · BWC-1 YA07</div><div class="blogo"><svg viewBox="0 0 100 100" width="34" height="34"><polygon points="50,6 90,28 90,72 50,94 10,72 10,28" fill="none" stroke="#ffd23f" stroke-width="9"/><circle cx="50" cy="50" r="13" fill="#ffd23f"/></svg></div><div class="rec"><i></i>REC</div></div><div class="keys"></div><div class="scopeov"><i></i></div><div class="xh"></div><div class="hitm"></div><div class="ddi"></div><div class="ban"></div><div class="feed"></div>
       <div class="score"><span class="bl"><i class="l0">YOU</i> <b class="k0">0</b></span><small class="rnd">ROUND 1</small><span class="rd"><b class="k1">0</b> <i class="l1">BOT</i></span></div><div class="board"></div><div class="thr"></div>
       <div class="hp"><i class="ar"><em style="width:0"></em></i><b class="hpn">100</b><i class="hpi"><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
       <div class="timers"></div><div class="slots"></div><div class="help"></div>
@@ -972,7 +986,7 @@ const Arena = (() => {
   function showNP(nm) { const np = overlay && overlay.querySelector(".np"); if (!np || !nm) return; np.textContent = `♪  NOW PLAYING  ·  ${nm.toUpperCase()}  ·  N = next`; np.className = "np"; void np.offsetWidth; np.className = "np on"; }
   function endIntro() { introT = 0; icv = null; const el = overlay && overlay.querySelector(".intro"); if (el) { el.className = "intro"; el.innerHTML = ""; } banner("FIGHT!", "#ffd23f"); showNP(Music.start()); Music.duck(false); }
   /* ---------- first person ---------- */
-  function buildVM() { if (vm) { cam.remove(vm); vm = null; } const me = ents[0]; if (!me) return; vm = new THREE.Group(); const W = me.W, model = W.melee ? bladeModel(W) : gunModel(W, ctx && ctx.camo);
+  function buildVM() { if (vm) { cam.remove(vm); vm = null; } const me = ents[0]; if (!me) return; vm = new THREE.Group(); const W = me.W, model = W.melee ? bladeModel(W) : gunModel(W, ctx && ctx.camo, attFor(W));
     const camo = typeof Avatar !== "undefined" && Avatar && Avatar.camoTex ? new THREE.MeshStandardMaterial({map: Avatar.camoTex("#8f7b58", ["#6b5a3c", "#4d462e", "#b09a72"]), roughness: .95}) : S(0x6b6548), glove = S(0x2a2620, {roughness: .8}), RB = (w, h, d, r) => typeof Avatar !== "undefined" && Avatar ? Avatar.rbox(w, h, d, r) : new THREE.BoxGeometry(w, h, d);
     const hand = (p, fore) => { const h = new THREE.Group(); h.add(new THREE.Mesh(RB(.07, .075, .1, .03), glove)); for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(RB(.017, .022, .05, .008), glove); f.position.set(-.026 + i * .017, -.035, .045); h.add(f); } const th = new THREE.Mesh(RB(.022, .024, .055, .01), glove); th.position.set(fore ? -.04 : .04, .005, .02); h.add(th);
       h.position.copy(p); model.add(h); const arm = new THREE.Mesh(RB(.085, .085, .55, .035), camo); arm.position.set(p.x + (fore ? -.12 : .08), p.y - .14, p.z - .27); arm.rotation.set(.5, fore ? .42 : -.22, 0); model.add(arm); };
@@ -981,6 +995,17 @@ const Arena = (() => {
     vm.add(model); const sc = W.id === "rpg" || W.id === "mini" ? .6 : .78; vm.scale.setScalar(sc);
     vm.userData = {model, kick: 0, adsK: 0, sx: 0, sy: 0, base: W.melee ? new THREE.Vector3(.22, -.2, -.48) : new THREE.Vector3(.15, -.125, -.4), ads: new THREE.Vector3(0, -(model.userData.sightY || .09) * sc, -.34)};
     vm.position.copy(vm.userData.base); vm.traverse(o => { o.castShadow = false; o.renderOrder = 5; }); cam.add(vm); vm.visible = input.fp; }
+  let flashL = null, laserL = null, laserDot = null;
+  function attTick(me, u) { const A3 = attFor(me.W), lightOn = !!(A3 && A3.light && input.light && me.alive), laserOn = !!(A3 && A3.laser && input.laser && me.alive);
+    if (!flashL && cam) { flashL = new THREE.SpotLight(0xfff2dc, 0, 30, .4, .6, 1.6); flashL.position.set(.06, -.08, -1.05); cam.add(flashL); flashL.target.position.set(.03, -.1, -6); cam.add(flashL.target); }
+    if (flashL) flashL.intensity = lightOn ? 1.4 : 0;
+    if (!laserL && scene) { const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3)); laserL = new THREE.Line(lg, new THREE.LineBasicMaterial({color: 0xff2020, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false})); laserL.frustumCulled = false; scene.add(laserL);
+      laserDot = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), glow(0xff2020, 4)); scene.add(laserDot); }
+    if (!laserL) return; laserL.visible = laserDot.visible = laserOn; if (!laserOn || !u.model.userData.laserAt) return;
+    u.model.updateMatrixWorld(true); const o = u.model.localToWorld(u.model.userData.laserAt.clone()), d = new THREE.Vector3(); cam.getWorldDirection(d);
+    const h = Math.hypot(d.x, d.z) || 1, [tw] = rayWall(me.x, me.z, d.x / h, d.z / h, me.crouch); let L = Math.min(40, tw / h); if (d.y < -.01) L = Math.min(L, o.y / -d.y);
+    for (const f of ents) { if (!f.alive || f === me) continue; const fx2 = f.x - o.x, fz2 = f.z - o.z, b = fx2 * d.x + fz2 * d.z; if (b > 0 && b < L && Math.abs(fx2 * d.z - fz2 * d.x) < .4) L = b; }
+    const end = o.clone().addScaledVector(d, L), pa = laserL.geometry.attributes.position; pa.setXYZ(0, o.x, o.y, o.z); pa.setXYZ(1, end.x, end.y, end.z); pa.needsUpdate = true; laserDot.position.copy(end); }
   function setFP(on) { input.fp = on; if (vm) vm.visible = on; const me = ents[0]; if (me) me.g.visible = me.alive && !on; cam.userData.init = false; helpText();
     if (!on && document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} }
 
@@ -992,6 +1017,12 @@ const Arena = (() => {
     if (e.code === "Tab") { input.tab = down; e.preventDefault(); return; }
     if (down && e.code === "KeyM" && !e.repeat && stage === "play" && introT <= 0) { showNP(Music.next()); return; }
     if (down && e.code === "KeyH" && !e.repeat) { opts.bodycam = opts.bodycam === false; saveOpts(); banner(opts.bodycam ? "BODYCAM ON" : "BODYCAM OFF", "#ffd23f"); keysHUD(); return; }
+    if (down && !e.repeat && ["KeyZ", "KeyT", "KeyK", "KeyN"].includes(e.code)) { const G = gunsmith(), me = ents[0];
+      if (e.code === "KeyZ") { const list = [null].concat(G.sights); if (list.length < 2) { banner("BUY SIGHTS IN THE GUNSMITH", "#ff9a3c"); return; } opts.sight = list[(list.indexOf(G.sight) + 1) % list.length]; saveOpts(); if (me) attachWeapon(me); buildVM(); banner("SIGHT: " + ({red: "RED DOT", holo: "HOLO", scope: "4× SCOPE"}[opts.sight] || "STANDARD"), "#ffd23f"); }
+      if (e.code === "KeyT") { if (!G.light) { banner("NO WEAPON LIGHT FITTED", "#ff9a3c"); return; } input.light = !input.light; sfx("reload"); }
+      if (e.code === "KeyK") { if (!G.laser) { banner("NO LASER FITTED", "#ff9a3c"); return; } input.laser = !input.laser; }
+      if (e.code === "KeyN") { if (!G.nv) { banner("NO NIGHT-VISION GOGGLES", "#ff9a3c"); return; } input.nv = !input.nv; banner(input.nv ? "NIGHT VISION ON" : "NIGHT VISION OFF", "#7dff9a"); }
+      keysHUD(); return; }
     if (down && e.code === "KeyI" && !e.repeat) { opts.keys = opts.keys === false; saveOpts(); keysHUD(); return; }
     if (down && e.code === "KeyX" && !e.repeat && ents[0] && !ents[0].W.melee) { const fms = ["auto", "burst", "semi"]; opts.fire = fms[(fms.indexOf(opts.fire || "auto") + 1) % 3]; saveOpts(); banner("FIRE MODE: " + opts.fire.toUpperCase(), "#ffd23f"); keysHUD(); return; }
     if ((e.code === "KeyQ" || e.code === "KeyE") && ents[0] && !ents[0].W.melee) { input.lean = down ? (e.code === "KeyQ" ? -1 : 1) : (input.lean === (e.code === "KeyQ" ? -1 : 1) ? 0 : input.lean); e.preventDefault(); return; }
@@ -1089,7 +1120,8 @@ const Arena = (() => {
       if (vm) { vm.visible = me.alive; const u = vm.userData; u.kick = Math.max(0, u.kick - dt * .9); u.adsK += ((input.ads && !me.W.melee ? 1 : 0) - u.adsK) * Math.min(1, dt * 12);
         u.sx += (-(input.mdx || 0) * .0009 - u.sx) * Math.min(1, dt * 9); u.sy += (-(input.mdy || 0) * .0009 - u.sy) * Math.min(1, dt * 9); input.mdx = (input.mdx || 0) * .6; input.mdy = (input.mdy || 0) * .6;
         vm.position.lerpVectors(u.base, u.ads, u.adsK); vm.position.z += u.kick; vm.position.y += Math.sin(me.ph) * (me.moving ? .012 * (1 - u.adsK * .8) : 0) + Math.sin(t * 1.7) * .003 * (1 - u.adsK); vm.position.x += Math.cos(me.ph * .5) * (me.moving ? .008 * (1 - u.adsK) : 0);
-        vm.rotation.set(u.kick * 1.4 + u.sy, u.sx, 0); cam.fov = (portrait ? 78 : 72) - 24 * u.adsK; cam.updateProjectionMatrix(); overlay && overlay.classList.toggle("ads", u.adsK > .6);
+        const scoped = !!u.model.userData.scope; vm.rotation.set(u.kick * 1.4 + u.sy, u.sx, 0); cam.fov = (portrait ? 78 : 72) - (scoped ? 52 : 24) * u.adsK; cam.updateProjectionMatrix(); overlay && overlay.classList.toggle("ads", u.adsK > .6); overlay && overlay.classList.toggle("scoped", scoped && u.adsK > .85); if (scoped) vm.visible = me.alive && u.adsK < .85;
+        attTick(me, u);
         if (me.W.melee) { const p = me.swingT > 0 ? 1 - me.swingT / me.W.swing : 0; u.model.rotation.set(-.6 - (me.swingT > 0 ? Math.sin(p * Math.PI) * 1.2 : 0), me.swingT > 0 ? 1 - p * 2 : 0, -.25); } }
       return {scene, cam, bodycam: opts.bodycam !== false && me.alive, nv: !!input.nv};
     }
