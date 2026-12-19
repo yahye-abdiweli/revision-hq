@@ -47,6 +47,18 @@ const MILESTONES = [
 ];
 // Reading: the first book finished in a calendar month, then each extra book that month.
 const BOOK_REWARD = {first: {coins: 500, xp: 400}, extra: {coins: 300, xp: 250}};
+/* Arena pays a little, capped per day, so revision stays the main earner (a full revision day ≈ 311 coins). */
+const ARENA = {play: {coins: 3, xp: 10}, win: {easy: 5, normal: 10, hard: 15, extra: 20, nightmare: 30}, plusWin: 5, winXpPer: 2, killXp: 3, killXpCap: 60, teamBonus: 1.5, capCoins: 60, capXp: 200};
+function arenaToday() { const t = (cfg().arena || {})[ds(new Date())] || {c: 0, x: 0, m: 0, w: 0}; return Object.assign({capC: ARENA.capCoins, capX: ARENA.capXp}, t); }
+function arenaReward(r) {
+  if (!r || !(r.kills > 0)) return {coins: 0, xp: 0, note: "No reward: get at least one kill for the match to count."};
+  const mult = r.mode === "duel" ? 1 : ARENA.teamBonus, w = (ARENA.win[r.diff] || ARENA.win.nightmare) + (r.plus || 0) * ARENA.plusWin;
+  const c = ARENA.play.coins + (r.won ? Math.round(w * mult) : 0), x = ARENA.play.xp + Math.min(ARENA.killXpCap, r.kills * ARENA.killXp) + (r.won ? Math.round(w * ARENA.winXpPer * mult) : 0);
+  const d = ds(new Date()), cf = JSON.parse(JSON.stringify(cfg())), A = cf.arena || {}, t = A[d] || {c: 0, x: 0, m: 0, w: 0};
+  const c2 = Math.max(0, Math.min(c, ARENA.capCoins - t.c)), x2 = Math.max(0, Math.min(x, ARENA.capXp - t.x));
+  t.c += c2; t.x += x2; t.m++; if (r.won) t.w++; A[d] = t; cf.arena = A; saveCfg(cf);
+  return {coins: c2, xp: x2, capped: c2 < c || x2 < x, leftC: ARENA.capCoins - t.c, leftX: ARENA.capXp - t.x};
+}
 const fmtC = n => Math.round(n).toLocaleString("en-GB");
 function bookRewards(books) { const byMonth = {}; let xp = 0, coins = 0; const per = [];
   for (const b of (books || []).filter(b => b.finished).sort((a, c) => a.finished < c.finished ? -1 : 1)) { const m = b.finished.slice(0, 7); const r = byMonth[m] ? BOOK_REWARD.extra : BOOK_REWARD.first; byMonth[m] = (byMonth[m] || 0) + 1; xp += r.xp; coins += r.coins; per.push({b, r, month: m}); }
@@ -75,6 +87,7 @@ function economy() {
   }
   for (const m of (cfg().milestones || [])) { const M = MILESTONES.find(x => x.id === m.id); if (M) { xp += M.xp; coins += M.coins; } }
   const br = bookRewards(cfg().books); xp += br.xp; coins += br.coins;
+  for (const [d, a] of Object.entries(cfg().arena || {})) { xp += a.x || 0; coins += a.c || 0; if (log[d]) { log[d].xp += a.x || 0; log[d].coins += a.c || 0; } }
   const spent = (cfg().purchases || []).reduce((t, p) => t + ((SHOP.find(s => s.id === p.id) || {}).price || 0), 0);
   const level = Math.floor((Math.sqrt(1 + 8 * xp / 100) - 1) / 2) + 1;
   const base = 100 * (level - 1) * level / 2, next = 100 * level * (level + 1) / 2;
@@ -285,7 +298,7 @@ function vShop() {
 function earnCard() {
   return `<details class="earn"><summary>How coins are earned</summary><p class="small muted">1 coin ≈ £1, so prices follow real life. A fully done revision day ≈ ${fmtC(4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone)} coins. The Arena and errands pay nothing.</p>
     <table class="small"><tr><td>Uni block</td><td>${COIN.uni}</td></tr><tr><td>Sleep rule kept</td><td>${COIN.rules}</td></tr><tr><td>Health target hit</td><td>${COIN.health}</td></tr><tr><td>Money rule kept</td><td>${COIN.money}</td></tr><tr><td>Everything done in a day</td><td>+${COIN.allDone}</td></tr>
-    <tr><td>Mock / past paper sat</td><td>${fmtC(COIN.mock)}</td></tr><tr><td>First book of the month</td><td>${fmtC(BOOK_REWARD.first.coins)}</td></tr><tr><td>Each extra book that month</td><td>${fmtC(BOOK_REWARD.extra.coins)}</td></tr>
+    <tr><td>Mock / past paper sat</td><td>${fmtC(COIN.mock)}</td></tr><tr><td>First book of the month</td><td>${fmtC(BOOK_REWARD.first.coins)}</td></tr><tr><td>Each extra book that month</td><td>${fmtC(BOOK_REWARD.extra.coins)}</td></tr><tr><td>Arena match (at least 1 kill)</td><td>${ARENA.play.coins}</td></tr><tr><td>Arena win (easy → nightmare, ×1.5 in FFA/TDM)</td><td>${ARENA.win.easy}–${ARENA.win.nightmare}</td></tr><tr><td>Arena daily cap</td><td>${ARENA.capCoins} coins · ${ARENA.capXp} XP</td></tr>
     ${MILESTONES.map(m => `<tr><td>${esc(m.name)}</td><td>${fmtC(m.coins)}</td></tr>`).join("")}</table></details>`;
 }
 function milestonesHTML() { const have = cfg().milestones || [];
