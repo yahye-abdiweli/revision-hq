@@ -254,7 +254,7 @@ const Arena = (() => {
   const css = `.ov-arena{position:absolute;inset:0;font-family:'Arial Black','Segoe UI',Arial,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;pointer-events:none}
 .ov-arena .ab{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;font:900 15px 'Arial Black',Arial,sans-serif;padding:10px 16px;color:#fff;background:#2b6cff;box-shadow:0 4px 0 #1a3f99;text-shadow:0 2px 0 #0006}
 .ov-arena .ab:active{transform:translateY(3px);box-shadow:0 1px 0 #1a3f99}.ov-arena .ab.g{background:#21b35b;box-shadow:0 4px 0 #137a3b}.ov-arena .ab.x{background:#3a3f4a;box-shadow:0 4px 0 #22252c}.ov-arena .ab.on{outline:3px solid #ffd23f}
-.ov-arena .back{position:absolute;top:10px;left:10px}.ov-arena .mute{position:absolute;top:10px;left:96px}
+.ov-arena .back{position:absolute;top:10px;left:10px}.ov-arena .mute{position:absolute;top:10px;left:128px}
 .ov-arena .score{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#0d0f16cc;border-radius:12px;padding:6px 14px;font-size:22px;text-shadow:0 2px 0 #000}
 .ov-arena .score .bl{color:#6bb8ff}.ov-arena .score .rd{color:#ff6b6b}.ov-arena .score small{font-size:11px;color:#cfd6e4;letter-spacing:1px}
 .ov-arena .hp{position:absolute;left:12px;bottom:14px;width:min(260px,40%);}.ov-arena .hp i{display:block;height:18px;border-radius:9px;background:#0d0f16cc;overflow:hidden;border:2px solid #000}.ov-arena .hp em{display:block;height:100%;background:linear-gradient(#5dff9b,#21b35b);transition:width .12s}
@@ -284,9 +284,9 @@ const Arena = (() => {
     overlay.innerHTML = `<div class="vig"></div><div class="xh"></div><div class="hitm"></div><div class="ban"></div><div class="feed"></div>
       <div class="score"><span class="bl">YOU <b class="k0">0</b></span><small>FIRST TO ${FIRST_TO}</small><span class="rd"><b class="k1">0</b> BOT</span></div>
       <div class="hp"><b class="hpn">100</b><i><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
-      <div class="help">WASD move · mouse aim · hold click to fire · R reload · Shift sprint · Esc menu · F full screen</div>
+      <div class="help">WASD move · mouse aim · hold click to fire · R reload · Shift sprint · Esc menu · F full screen · L leave · 1–4 teleport</div>
       <div class="joy"><i></i></div><button class="tfire">FIRE</button><button class="trel">R</button>
-      <button class="ab x back" data-a="city">← City</button><button class="ab x mute" data-a="mute">${opts.mute ? "Sound off" : "Sound on"}</button><div class="menuwrap"></div>`;
+      <button class="ab x back" data-a="city" title="Leave (L)">← City (L)</button><button class="ab x mute" data-a="mute">${opts.mute ? "Sound off" : "Sound on"}</button><div class="menuwrap"></div>`;
     overlay.addEventListener("click", onClick); bindTouchButtons(); renderMenu();
   }
   function renderMenu() { if (!overlay) return; const mw = overlay.querySelector(".menuwrap"); if (stage === "play") { mw.innerHTML = ""; return; }

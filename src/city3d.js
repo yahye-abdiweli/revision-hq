@@ -295,7 +295,7 @@ const City = (() => {
     else if (b.id === "hall") body = vWeek();
     else if (b.id === "garage") body = vShop();
     else body = vShop();
-    return `<div class="phead"><span class="small muted">From your Revision tracker · ${esc(b.name)}</span><button class="sm" id="exitRoom">← City</button></div>${body}`;
+    return `<div class="phead"><span class="small muted">From your Revision tracker · ${esc(b.name)}</span><button class="sm" id="exitRoom" title="Leave (L)">← City <small>(L)</small></button></div>${body}`;
   }
   function weekBars() {
     const t = ds(new Date()), days = []; for (let d = weekStart(t); d <= t; d = addDays(d, 1)) days.push(d);
@@ -419,6 +419,9 @@ const City = (() => {
     overlays(); if (mode === "arena" && Arena) Arena.attach(host); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
   }
   function refresh() { overlays(); }
+  /* ---------- teleport: 1 Uni, 2 Gym, 3 Diner, 4 Arena ---------- */
+  const TP = {Digit1: "uni", Numpad1: "uni", Digit2: "gym", Numpad2: "gym", Digit3: "kitchen", Numpad3: "kitchen", Digit4: "arena", Numpad4: "arena"};
+  function teleport(id) { const b = BLD.find(x => x.id === id); if (!b || !scene) return; if (mode !== "city") { if (room === b) return; exitRoom(); } P.x = wx(b.dc); P.z = wz(b.ar); path = []; keys = {}; if (player) player.position.set(P.x, 0, P.z); camPos && camPos.set(P.x + 14, 18, P.z + 18); enter(b); }
   /* ---------- full screen (the map only) ---------- */
   let fsOn = false;
   const nativeFS = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -434,11 +437,13 @@ const City = (() => {
   addEventListener("keydown", e => {
     if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
     if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (TP[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.code === "KeyL" && !e.metaKey && !e.ctrlKey && !e.altKey && (mode === "room" || mode === "arena")) { exitRoom(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.key === "Escape" && fsOn) { setFS(false); e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   document.addEventListener("click", e => {
     if (e.target.closest && e.target.closest(".ov-fs")) { setFS(); return; }
-    if (e.target.id === "exitRoom") { exitRoom(); return; }
+    if (e.target.closest && e.target.closest("#exitRoom")) { exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-go") && near) { const b = near; path = []; P.x = wx(b.dc); P.z = wz(b.dr); enter(b); }
   });
   const KM = {ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right"};
