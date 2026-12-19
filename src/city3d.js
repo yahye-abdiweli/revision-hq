@@ -202,6 +202,7 @@ const City = (() => {
 
   /* ---------- interiors ---------- */
   function buildRoom(b) {
+    if (typeof RoomArt !== "undefined" && RoomArt) { const shirt = (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color || 0xc0392b; roomCam = new THREE.PerspectiveCamera(50, 16 / 10, .1, 100); return RoomArt.build(b, {blocky, car, shirt}); }
     const s = new THREE.Scene(); s.background = new THREE.Color(0x15122a);
     s.add(new THREE.HemisphereLight(0xfff3e0, 0x3a3050, .85)); const key = new THREE.PointLight(0xffe2b8, .9, 30); key.position.set(0, 4, 2); s.add(key);
     const W = 12, D = 8, H = 4.4, wallC = {lecture: 0xe9e4da, gym: 0x2c2f45, bank: 0xe8e6dd, home: 0xf1e6f5, hall: 0xece6d8, kitchen: 0xfff1df, garage: 0x2b2b38, shop: 0xfbe9f1}[b.room];
@@ -325,11 +326,15 @@ const City = (() => {
     const w = cv.clientWidth, h = cv.clientHeight, pr = renderer.getPixelRatio();
     if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) renderer.setSize(w, h, false);
     if (mode === "room") {
-      const s = roomScene; s.userData.t += dt; const a = Math.sin(s.userData.t * .15) * .6;
-      roomCam.aspect = w / h; roomCam.updateProjectionMatrix(); const wide = w > 640, ox = wide ? 2.4 : 0; roomCam.position.set(ox + Math.sin(a) * 5.5, 3.4, 6.4 + Math.cos(a) * .8); roomCam.lookAt(ox, 1.3, -1.2);
-      walk(s.userData.me, false, dt); s.userData.me.rotation.y = Math.PI + Math.sin(t * .7) * .3;
-      renderer.render(s, roomCam); raf = requestAnimationFrame(loop); return;
+      const sc = roomScene; sc.userData.t += dt; const tt = sc.userData.t, cp = sc.userData.cam || [[6.5, 3.4, 6.4], [2.4, 1.3, -1.2]];
+      const wide = w > 640, shift = wide ? 0 : -1.4;
+      roomCam.aspect = w / h; roomCam.fov = wide ? 50 : 62; roomCam.updateProjectionMatrix();
+      roomCam.position.set(cp[0][0] + shift + Math.sin(tt * .12) * 1.6, cp[0][1] + Math.sin(tt * .09) * .25, cp[0][2] + Math.cos(tt * .12) * .5); roomCam.lookAt(cp[1][0] + shift, cp[1][1], cp[1][2]);
+      const me = sc.userData.me; walk(me, false, dt); me.rotation.y = Math.PI + Math.sin(t * .7) * .3;
+      if (composer) { composer.passes[0].scene = sc; composer.passes[0].camera = roomCam; if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(sc, roomCam);
+      raf = requestAnimationFrame(loop); return;
     }
+    if (composer) { composer.passes[0].scene = scene; composer.passes[0].camera = cam; }
     let dx = 0, dz = 0;
     if (keys.left) dx--; if (keys.right) dx++; if (keys.up) dz--; if (keys.down) dz++;
     if (dx || dz) path = [];
