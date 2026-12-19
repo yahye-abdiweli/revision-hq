@@ -534,7 +534,7 @@ const City = (() => {
       if (e.code === "KeyE" && life.nearN) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.code === "Enter" || e.code === "Slash") { openChat(); e.preventDefault(); e.stopImmediatePropagation(); return; } }
     if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
-    else if (TP[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (TP[e.code] && mode !== "arena" && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code === "KeyL" && !e.metaKey && !e.ctrlKey && !e.altKey && (mode === "room" || mode === "arena")) { exitRoom(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.key === "Escape" && (fsOn || performance.now() - fsExitT < 400)) { if (fsOn) { setFS(false); fsExitT = performance.now(); } e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
