@@ -201,7 +201,29 @@ const CityArt = (() => {
     box(g, w + .1, .15, d + .1, M.roof(), 0, h + .07, 0); parapetRail(g, w, d, h + .15);
     g.userData.top = h + 1; return g;
   }
-  const builders = {uni, gym, bank, home, hall, kitchen: diner, garage, shop};
+  function arena(b) {
+    const g = new THREE.Group(), w = b.w - .4, d = b.h - .4, h = 3.4;
+    const stud = (col, rx, ry) => std("stud" + col + rx + ry, {map: ctex(64, 64, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); for (const [x, y] of [[16, 16], [48, 16], [16, 48], [48, 48]]) { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.arc(x + 2, y + 3, 9, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.35)"; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); } }, [rx, ry]), roughness: .45});
+    // two-tone studded bowl: blue half, red half, white band
+    box(g, w / 2, h, d, stud("#1e88e5", w, h * 2), -w / 4, h / 2, 0); box(g, w / 2, h, d, stud("#e03c31", w, h * 2), w / 4, h / 2, 0);
+    box(g, w + .12, .5, d + .12, stud("#f2f2f2", w * 2, 1), 0, h - .25, 0); box(g, w + .3, .2, d + .3, std("arenarim", {color: 0x2b2f3a, roughness: .5}), 0, h + .1, 0);
+    for (let i = 0; i < 9; i++) for (const z of [-d / 2, d / 2]) cyl(g, .09, .09, .08, std("studc", {color: 0xf2f2f2, roughness: .4}), -w / 2 + .3 + i * (w - .6) / 8, h + .24, z, 10);
+    // entrance arch and glowing doors
+    box(g, 1.7, 2.2, .2, std("archd", {color: 0x15171d}), 0, 1.1, d / 2 + .02); box(g, 2.1, .3, .3, std("archt", {color: 0xf5c518, roughness: .4}), 0, 2.3, d / 2 + .08);
+    for (const x of [-.95, .95]) box(g, .3, 2.4, .3, std("archt", {color: 0xf5c518, roughness: .4}), x, 1.2, d / 2 + .08);
+    const dg = std("arenadoor", {color: 0xbfe9ff, emissive: 0x39d0ff, emissiveIntensity: 1.1, metalness: .3, roughness: .1}); for (const x of [-.4, .4]) box(g, .74, 1.9, .05, dg, x, .95, d / 2 + .1, false);
+    // LED screen with crossed rifles
+    const scr = ctex(512, 256, (c, W, H) => { c.fillStyle = "#06070c"; c.fillRect(0, 0, W, H); c.strokeStyle = "#ffd23f"; c.lineWidth = 18; c.lineCap = "round"; c.beginPath(); c.moveTo(150, 200); c.lineTo(360, 60); c.moveTo(360, 200); c.lineTo(150, 60); c.stroke();
+      c.font = "900 54px 'Arial Black',Arial"; c.textAlign = "center"; c.fillStyle = "#39d0ff"; c.fillText("1V1", W / 2, 150); c.font = "800 28px Arial"; c.fillStyle = "#fff"; c.fillText("FIRST TO 5", W / 2, 236); });
+    const sm = new THREE.MeshBasicMaterial({map: scr, toneMapped: false}); sm.color.setScalar(1.6); const sc = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .75), sm); sc.position.set(-w / 2 + 1.1, 2.6, d / 2 + .02); g.add(sc);
+    const s = neon("ARENA", "#ff4fa3", 2.4); s.position.set(.9, 2.75, d / 2 + .04); g.add(s);
+    // floodlight masts on the corners, flags on the roof
+    for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) { cyl(g, .05, .07, 2.4, M.rail(), x, h + 1.2, z, 8); const L = box(g, .7, .35, .1, basic("flood", {color: 0xfff4d6}), x, h + 2.4, z, false); L.material.color.setScalar(2.6); L.lookAt(0, 0, 0); }
+    for (const [x, col] of [[-1.2, "#1e88e5"], [1.2, "#e03c31"]]) { cyl(g, .03, .03, 1.2, M.rail(), x, h + .8, 0, 6); box(g, .6, .35, .02, std("flag" + col, {color: col, side: THREE.DoubleSide}), x + .31, h + 1.22, 0, false); }
+    planter(g, -1.5, d / 2 + .5, .9); planter(g, 1.5, d / 2 + .5, .9);
+    g.userData.top = h + 2.6; return g;
+  }
+  const builders = {uni, gym, bank, home, hall, kitchen: diner, garage, shop, arena};
 
   /* ---------- street furniture ---------- */
   function streetLamp() { const g = new THREE.Group(); cyl(g, .05, .07, 2.4, M.rail(), 0, 1.2, 0, 8); box(g, .7, .05, .05, M.rail(), .32, 2.38, 0, false);

@@ -12,7 +12,8 @@ const City = (() => {
     {id: "hall", name: "Town Hall", tab: "week", c: 13, r: 12, w: 7, h: 5, ht: 5, glass: "#3d3a4e", lit: ["#ffd98a", "#ffffff"], trim: 0xffd23f, face: "s", cats: [], room: "hall"},
     {id: "kitchen", name: "Diner", tab: "health", c: 25, r: 12, w: 5, h: 5, ht: 3.4, glass: "#5a2a2a", lit: ["#ffd98a", "#ff9b6b"], trim: 0xff6b4a, face: "s", cats: ["health"], room: "kitchen"},
     {id: "garage", name: "Garage", tab: "shop", c: 2, r: 21, w: 7, h: 4, ht: 3.2, glass: "#2c2c3a", lit: ["#9fe4ff", "#ffd98a"], trim: 0x4de1ff, face: "n", cats: [], room: "garage"},
-    {id: "shop", name: "Shop", tab: "shop", c: 13, r: 21, w: 7, h: 4, ht: 4, glass: "#4a2448", lit: ["#ff9bd2", "#ffd98a"], trim: 0xff4fa3, face: "n", cats: [], room: "shop"}
+    {id: "shop", name: "Shop", tab: "shop", c: 13, r: 21, w: 7, h: 4, ht: 4, glass: "#4a2448", lit: ["#ff9bd2", "#ffd98a"], trim: 0xff4fa3, face: "n", cats: [], room: "shop"},
+    {id: "arena", name: "1v1 Arena", tab: "town", c: 25, r: 21, w: 5, h: 4, ht: 3.6, glass: "#2a2a3a", lit: ["#9fe4ff", "#ff9bd2"], trim: 0xff4fa3, face: "n", cats: [], room: "arena"}
   ];
   BLD.forEach(b => { b.dc = b.c + Math.floor(b.w / 2); b.dr = b.face === "s" ? b.r + b.h - 1 : b.r; b.ar = b.face === "s" ? b.dr + 1 : b.dr - 1; });
   const ROADS_R = [9, 10, 18, 19], ROADS_C = [10, 11, 22, 23];
@@ -311,13 +312,22 @@ const City = (() => {
     if (!host) return;
     const h = host.querySelector(".ov-hud"), w = host.querySelector(".ov-week"), p = host.querySelector(".ov-panel"), go = host.querySelector(".ov-go");
     h.innerHTML = hud();
+    if (mode === "arena") { h.style.display = w.style.display = p.style.display = go.style.display = "none"; return; }
+    h.style.display = "";
     if (mode === "city") { w.innerHTML = weekBars(); w.style.display = ""; p.style.display = "none"; go.style.display = near ? "" : "none"; if (near) go.textContent = `Walk into ${near.name}`; }
     else { w.style.display = "none"; go.style.display = "none"; p.style.display = ""; const a = document.activeElement; if (!(a && p.contains(a) && /INPUT|SELECT/.test(a.tagName))) p.innerHTML = panelHTML(room); }
   }
 
   /* ---------- enter / exit ---------- */
-  function enter(b) { if (b.id === "shop") S.shopTab = "home"; if (b.id === "garage") S.shopTab = "garage"; P.x = wx(b.dc); P.z = wz(b.ar); P.yaw = b.face === "s" ? 0 : Math.PI; save(); mode = "room"; room = b; roomScene = buildRoom(b); keys = {}; path = []; overlays(); }
-  function exitRoom() { mode = "city"; room = null; roomScene = null; idle = 0; overlays(); }
+  function enter(b) {
+    if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
+    if (b.room === "arena" && typeof Arena !== "undefined" && Arena) { P.x = wx(b.dc); P.z = wz(b.ar); save(); mode = "arena"; room = b; keys = {}; path = []; overlays();
+      Arena.start({cv, host, blocky, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, keys: () => keys, exit: exitRoom}); return; }
+    if (b.id === "shop") S.shopTab = "home"; if (b.id === "garage") S.shopTab = "garage"; P.x = wx(b.dc); P.z = wz(b.ar); P.yaw = b.face === "s" ? 0 : Math.PI; save(); mode = "room"; room = b; roomScene = buildRoom(b); keys = {}; path = []; overlays(); }
+  function exitRoom() { if (mode === "arena" && Arena) Arena.stop();
+    if (room) { P.x = wx(room.dc); P.z = wz(room.ar) + (room.face === "s" ? .45 : -.45); P.yaw = room.face === "s" ? 0 : Math.PI; if (blocked(P.x, P.z)) P.z = wz(room.ar); save(); }
+    if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
+    mode = "city"; room = null; roomScene = null; idle = 0; overlays(); }
 
   /* ---------- loop ---------- */
   function loop() {
@@ -325,6 +335,11 @@ const City = (() => {
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
     const w = cv.clientWidth, h = cv.clientHeight, pr = renderer.getPixelRatio();
     if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) renderer.setSize(w, h, false);
+    if (mode === "arena") {
+      const r = Arena.frame(dt, w, h);
+      if (composer) { composer.passes[0].scene = r.scene; composer.passes[0].camera = r.cam; if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(r.scene, r.cam);
+      raf = requestAnimationFrame(loop); return;
+    }
     if (mode === "room") {
       const sc = roomScene; sc.userData.t += dt; const tt = sc.userData.t, cp = sc.userData.cam || [[6.5, 3.4, 6.4], [2.4, 1.3, -1.2]];
       const wide = w > 640, shift = wide ? 0 : -1.4;
@@ -343,7 +358,7 @@ const City = (() => {
     if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 3.6 * dt; dx /= l; dz /= l; if (!blocked(P.x + dx * sp, P.z)) P.x += dx * sp; if (!blocked(P.x, P.z + dz * sp)) P.z += dz * sp;
       let diff = Math.atan2(dx, dz) - P.yaw; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI; P.yaw += diff * Math.min(1, dt * 12); } else idle += dt;
     player.position.set(P.x, player.position.y, P.z); player.rotation.y = P.yaw; walk(player, moving, dt);
-    const [pc, prr] = tileOf(P.x, P.z), door = BLD.find(b => b.dc === pc && b.dr === prr);
+    const door = BLD.find(b => Math.abs(P.x - wx(b.dc)) < .9 && Math.abs(P.z - (wz(b.dr) + wz(b.ar)) / 2) < .45);
     if (door) return enter(door), raf = requestAnimationFrame(loop);
     const nb = BLD.find(b => Math.hypot(P.x - wx(b.dc), P.z - wz(b.ar)) < 1.6) || null;
     if (nb !== near) { near = nb; overlays(); }
@@ -400,7 +415,7 @@ const City = (() => {
     }
     if (needBuild) { build(); setupComposer(); }
     host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div>`; host.prepend(cv);
-    overlays(); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
+    overlays(); if (mode === "arena" && Arena) Arena.attach(host); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
   }
   function refresh() { overlays(); }
   document.addEventListener("click", e => {
