@@ -21,6 +21,8 @@ const Arena = (() => {
     spear: {id: "spear", melee: true, name: "Storm Spear", dmg: 42, swing: .6, range: 3.1, arc: .7, speed: 4.4, len: 1.9, col: 0x39ff88},
     axe: {id: "axe", melee: true, name: "Battle Axe", dmg: 54, swing: .7, range: 2.2, arc: 1.7, speed: 4.2, len: 1.1, col: 0xff8c1a}
   };
+  for (const W of Object.values(WEAPONS)) W.mag = W.id === "mini" ? 9999 : 60;
+  WEAPONS.mini.heatPerShot = 1 / 130; WEAPONS.mini.cool = 5;
   // keys 1-5 pick a slot; pressing the same number again swaps to the second weapon in that slot
   const GUN_SLOTS = [["pistol", "hand"], ["ar", "lmg"], ["smg"], ["sg"], ["mini", "rpg"]], BLADE_SLOTS = [["katana"], ["dagger"], ["great"], ["spear"], ["axe"]];
   const slots = () => blades() ? BLADE_SLOTS : GUN_SLOTS;
@@ -380,7 +382,8 @@ const Arena = (() => {
   /* ---------- guns ---------- */
   const muzzleOf = e => { if (!e.isBot && input.fp && vm) { vm.updateMatrixWorld(true); return vm.userData.model.localToWorld(vm.userData.model.userData.muzzle.clone()); } e.g.updateMatrixWorld(true); return e.gun.localToWorld(e.gun.userData.muzzle.clone()); };
   function shoot(e) {
-    const W = e.W, foe = ents[e.isBot ? 0 : 1]; e.mag--; e.shots++; e.flashT = .045; const fl = (!e.isBot && input.fp && vm) ? vm.userData.model.userData.flash : e.gun.userData.flash; fl.visible = true; fl.material.rotation = rnd() * 6;
+    const W = e.W, foe = ents[e.isBot ? 0 : 1]; e.mag--; e.shots++;
+    if (W.heatPerShot) { e.heat = (e.heat || 0) + W.heatPerShot; if (e.heat >= 1) { e.heat = 1; e.over = W.cool; e.spin = 0; sfx("reload"); if (!e.isBot) banner("OVERHEATED", "#ff7a3c"); } } e.flashT = .045; const fl = (!e.isBot && input.fp && vm) ? vm.userData.model.userData.flash : e.gun.userData.flash; fl.visible = true; fl.material.rotation = rnd() * 6;
     const mz = muzzleOf(e); fx.light.position.copy(mz); fx.light.intensity = W.rocket ? 5 : 3; sfx("shot", W, e.isBot); if (!W.rocket) shell(e);
     if (!e.isBot) { shake = Math.max(shake, W.rocket ? .25 : W.id === "sg" ? .12 : .025); if (vm) vm.userData.kick = Math.min(.09, (vm.userData.kick || 0) + (W.rocket ? .2 : W.id === "sg" ? .07 : .012 + W.dmg / 2500)); input.kick = Math.min(.09, (input.kick || 0) + (W.rocket ? .06 : .006 + W.dmg / 3000)); if (input.fp) e.yaw += (rnd() - .5) * .004; }
     e.lastShot = performance.now();
@@ -397,8 +400,11 @@ const Arena = (() => {
     if (e.swap > 0) { e.swap -= dt; return; }
     if (e.W.melee) return swing(e, held, dt);
     if (e.W.spin) { e.spin = Math.max(0, Math.min(1, e.spin + (held ? dt / e.W.spin : -dt))); const bar = (!e.isBot && input.fp && vm ? vm.userData.model : e.gun).userData.barrel; if (bar) bar.rotation.z += e.spin * dt * 40; }
+    if (!e.W.heatPerShot && (e.over > 0 || e.heat > 0)) { if (e.over > 0) { e.over -= dt; if (e.over <= 0) { e.over = 0; e.heat = 0; } } else e.heat = Math.max(0, e.heat - dt * .35); }
+    if (e.W.heatPerShot) { e.heat = Math.max(0, (e.heat || 0) - (held && !e.over ? 0 : dt * .35)); if (e.over > 0) { e.over -= dt; e.heat = Math.max(e.heat, e.over / e.W.cool); heatFx(e, dt); if (e.over <= 0) { e.over = 0; e.heat = 0; } return; } e.mag = 9999; }
     if (e.rel > 0) { e.rel -= dt; if (e.rel <= 0) { e.mag = e.W.mag; if (e.gun.userData.loaded) e.gun.userData.loaded.visible = true; } return; }
     if (e.mag <= 0) { e.rel = e.W.reload; sfx("reload"); return; }
+    if (!held) { e.idleT = (e.idleT || 0) + dt; if (!e.W.heatPerShot && e.idleT > 1.1 && e.mag < e.W.mag * .5) reload(e); } else e.idleT = 0;
     if (!held) { if (e.cd < 0) e.cd = 0; return; } e.prot = 0; if (e.W.spin && e.spin < 1) return;
     let n = 0; while (e.cd <= 0 && e.mag > 0 && n++ < 3) { shoot(e); e.cd += 1 / e.W.rate; if (stage !== "play") return; } }
   function reload(e) { if (!e.W.melee && e.rel <= 0 && e.mag < e.W.mag) { e.rel = e.W.reload; sfx("reload"); } }
@@ -476,6 +482,7 @@ const Arena = (() => {
       if (blades()) pool = dist > 3 ? ["spear", "katana", "axe"] : dist < 1.7 ? ["dagger", "katana"] : ["katana", "axe", "great"];
       else { const ok = Dd.guns; pool = (dist < 5 ? ["sg", "smg", "pistol"] : dist < 11 ? ["ar", "mini", "smg", "hand"] : ["lmg", "rpg", "ar", "hand"]).filter(id => ok.includes(id)); if (!pool.length) pool = ok; }
       if (!pool.includes(b.W.id)) equip(b, pick(pool)); }
+    if (b.W.heatPerShot && b.over > 0 && b.swap <= 0 && rnd() < dt * 2) equip(b, pick(Dd.guns.filter(id => id !== "mini")));
     if (!b.W.melee && b.mag <= 0 && b.swap <= 0 && b.W.id !== "pistol" && Dd.guns.includes("pistol") && rnd() < .5) equip(b, "pistol");
     const W = b.W;
     ai.seen = see ? ai.seen + dt : Math.max(0, ai.seen - dt * 2); ai.rep -= dt; ai.st -= dt; ai.hurt = Math.max(0, (ai.hurt || 0) - dt); ai.stagger = Math.max(0, (ai.stagger || 0) - dt); ai.home = Math.max(0, (ai.home || 0) - dt); ai.dodgeT = Math.max(0, (ai.dodgeT || 0) - dt);
@@ -583,7 +590,7 @@ const Arena = (() => {
     overlay.querySelector(".tfire").textContent = blades() ? "SLASH" : "FIRE"; overlay.querySelector(".trel").textContent = blades() ? "DASH" : "R"; overlay.classList.toggle("fp", input.fp); const c = overlay.querySelector(".cam"); if (c) c.textContent = input.fp ? "3rd person" : "1st person"; }
   function renderMenu() { if (!overlay) return; slotsHUD(); const mw = overlay.querySelector(".menuwrap"); if (stage === "play") { mw.innerHTML = ""; return; }
     const list = blades() ? Object.values(BLADES) : Object.values(WEAPONS), sel = blades() ? opts.blade : opts.weapon;
-    const wp = list.map(W => `<button class="wp ${sel === W.id ? "on" : ""}" data-w="${W.id}">${W.name}<small><span class="st">${W.melee ? `<span>Damage</span><span>${W.dmg}</span><span>Swing</span><span>${W.swing}s</span><span>Reach</span><span>${W.range}</span><span>Speed</span><span>${W.speed}</span>` : `<span>Fire rate</span><span>${W.rate}/s</span><span>Damage</span><span>${W.dmg}${W.pellets ? "×" + W.pellets : ""}${W.splash ? " blast" : ""}</span><span>Mag</span><span>${W.mag}</span><span>Speed</span><span>${W.speed}</span>`}</span></small></button>`).join("");
+    const wp = list.map(W => `<button class="wp ${sel === W.id ? "on" : ""}" data-w="${W.id}">${W.name}<small><span class="st">${W.melee ? `<span>Damage</span><span>${W.dmg}</span><span>Swing</span><span>${W.swing}s</span><span>Reach</span><span>${W.range}</span><span>Speed</span><span>${W.speed}</span>` : `<span>Fire rate</span><span>${W.rate}/s</span><span>Damage</span><span>${W.dmg}${W.pellets ? "×" + W.pellets : ""}${W.splash ? " blast" : ""}</span><span>Mag</span><span>${W.heatPerShot ? "heat" : W.mag}</span><span>Speed</span><span>${W.speed}</span>`}</span></small></button>`).join("");
     const df = Object.entries(DIFF).map(([k, v]) => `<button class="ab ${opts.diff === k ? "on" : "x"} ${k === "nightmare" ? "nm" : ""}" data-d="${k}">${v.label}</button>`).join("");
     const modeTag = blades() ? `<span class="mode bl">BLADES</span>` : `<span class="mode">GUNS</span>`;
     let head = `<h2 class="ttl">1V1 ARENA${modeTag}</h2>${round > 1 ? `<div class="sub">Round ${round} · ${D().label}</div>` : ""}<div class="sub">You against a bot, first to ${FIRST_TO}. Medkits every 30 s, super armour drops from the sky every 40 s. Record: ${opts.w} won · ${opts.l} lost.${blades() ? " Blades: click to slash, Space to dash. Triple-tap S for guns." : ""}</div>`;
@@ -615,10 +622,13 @@ const Arena = (() => {
     q(".rnd").textContent = `ROUND ${round} · ${D().label.toUpperCase()}`; q(".k0").textContent = ents[0].kills; q(".k1").textContent = ents[1].kills; q(".hpn").textContent = Math.max(0, Math.ceil(me.hp)) + (me.armor > 0 ? "  +" + Math.ceil(me.armor) : ""); const em = q(".hpi em"); em.style.width = Math.max(0, me.hp) + "%"; em.style.background = me.hp > 50 ? "" : me.hp > 25 ? "linear-gradient(#ffe066,#f5a623)" : "linear-gradient(#ff8a8a,#e03c31)";
     q(".ar em").style.width = me.armor + "%"; q(".wn").textContent = me.W.name;
     if (me.W.melee) { q(".am").textContent = me.dashCd > 0 ? "DASH " + me.dashCd.toFixed(1) + "s" : "DASH READY"; q(".rel em").style.width = Math.round((1 - me.dashCd / 1.6) * 100) + "%"; }
-    else { q(".am").textContent = me.rel > 0 ? "RELOADING" : me.W.spin && me.spin < 1 && (input.fire || input.tfire) ? "SPINNING UP" : `${me.mag} / ∞`; q(".rel em").style.width = me.rel > 0 ? Math.round((1 - me.rel / me.W.reload) * 100) + "%" : "0"; }
+    else if (me.W.heatPerShot) { q(".am").textContent = me.over > 0 ? `COOLING ${me.over.toFixed(1)}s` : `HEAT ${Math.round((me.heat || 0) * 100)}%`; q(".rel em").style.width = Math.round((me.heat || 0) * 100) + "%"; q(".rel em").style.background = me.heat > .75 || me.over > 0 ? "#ff6a2a" : ""; }
+    else { q(".am").textContent = me.rel > 0 ? "RELOADING" : me.W.spin && me.spin < 1 && (input.fire || input.tfire) ? "SPINNING UP" : `${me.mag} / 60`; q(".rel em").style.width = me.rel > 0 ? Math.round((1 - me.rel / me.W.reload) * 100) + "%" : "0"; }
     const any = meds.some(m => m.visible); q(".timers").textContent = (any ? "Medkits on the field" : `Medkits in ${Math.ceil(medT)}s`) + " · " + (drop ? (drop.landed ? "Armour on the field" : "Armour dropping") : `Armour drop in ${Math.ceil(dropT)}s`);
     if (input.mouse && !input.touch && !input.fp) { const xh = q(".xh"), hm = q(".hitm"); xh.style.display = stage === "play" ? "block" : "none"; xh.style.left = hm.style.left = input.mouse.px + "px"; xh.style.top = hm.style.top = input.mouse.py + "px"; } }
 
+  function heatFx(e, dt) { const m = (!e.isBot && input.fp && vm ? vm.userData.model : e.gun).userData.barrel; if (m) m.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { if (!o.material._hot) { o.material = o.material.clone(); o.material._hot = true; } o.material.emissive.setRGB(e.heat * 1.4, e.heat * .35, 0); } });
+    if (rnd() < dt * 10) { const p = muzzleOf(e); puff(p.add(new THREE.Vector3(0, .05, 0))); } }
   /* ---------- blood, kill popups, minimap, studio intro ---------- */
   function blood(v) { sparks(new THREE.Vector3(v.x, 1.1, v.z), 14, 0x8a0f0f); const m = new THREE.Mesh(new THREE.CircleGeometry(.55 + rnd() * .3, 18), new THREE.MeshBasicMaterial({color: 0x4a0606, transparent: true, opacity: .7, depthWrite: false}));
     m.rotation.x = -Math.PI / 2; m.position.set(v.x - Math.sin(v.yaw) * .9, .013, v.z - Math.cos(v.yaw) * .9); scene.add(m); scorch.push({m, life: 8}); }
@@ -766,5 +776,5 @@ const Arena = (() => {
     addEventListener("keydown", kd, true); addEventListener("keyup", ku, true); addEventListener("pointermove", onMove); c.cv.addEventListener("pointerdown", onDown); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp); c.cv.addEventListener("contextmenu", noCtx); c.cv.addEventListener("wheel", onWheel, {passive: false}); }
   function stop() { active = false; if (!ctx) return; removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("pointermove", onMove); ctx.cv.removeEventListener("pointerdown", onDown); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp); ctx.cv.removeEventListener("contextmenu", noCtx); ctx.cv.removeEventListener("wheel", onWheel);
     if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} ctx.cv.style.cursor = ""; if (overlay) overlay.remove(); overlay = null; if (stage === "play" || stage === "pause" || stage === "end") stage = "menu"; }
-  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length};
+  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _equip: id => equip(ents[0], id), _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length};
 })();
