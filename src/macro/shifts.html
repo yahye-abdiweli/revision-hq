@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift sprint</title>
+<meta name="claude:search" content="A timed drill in the style of Zetamac for intermediate macroeconomics: a shock and a curve appear (PPF, labour supply and demand, consumption and investment demand, output supply and demand) and you say which way the curve shifts or whether it is a movement along it. Styled like an architectural blueprint on blue graph paper.">
+<meta name="darkreader-lock"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1115);--ink:light-dark(#111,#eceef2);--mut:light-dark(#666,#9aa0aa);--line:light-dark(#ddd,#2a2e36);--acc:light-dark(#1f5fd6,#6ea2ff);--ok:light-dark(#0a8a4a,#3ccf86);--bad:light-dark(#c8282e,#ff6b6b);--card:light-dark(#f6f7f9,#171a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.eq{font:600 clamp(18px,3.4vw,23px)/1.35 "Cambria Math","STIX Two Math","Times New Roman",serif}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0}
+.sub{color:var(--mut);margin:6px 0 20px;font-size:15px}
+.bar{display:flex;justify-content:space-between;font-size:18px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:22px}
+#time.low{color:var(--bad)}
+</style>
+<header><h1>Shift sprint</h1><span class="sub">Which curve moves, and which way · Topics 1 to 5</span></header>
+<p class="home"><a href="./">← All games</a></p>
+<div class="bar"><span>Seconds left: <span id="time">–</span></span><span>Score: <span id="score">0</span></span></div>
+
+<style>
+#setup fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+legend{font-weight:600;padding:0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
+.row input{width:18px;height:18px;accent-color:var(--acc)}
+.hint{font-size:14px;color:var(--mut);margin:8px 2px 0}
+#start{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%;font-size:18px;margin-top:4px}
+.best{color:var(--mut);font-size:14px;margin-top:10px}
+.note{color:var(--mut);font-size:13px;margin-top:14px}
+</style>
+<section id="setup">
+<fieldset hidden><legend>Drill</legend><div class="row">
+<label><input type="radio" name="drill" id="dr-shift" value="shift" checked> Shifts</label>
+</div><p class="hint" id="drillhint"></p></fieldset>
+<fieldset><legend>Duration</legend><div class="row">
+<label><input type="radio" name="dur" id="d60" value="60"> 60 s</label>
+<label><input type="radio" name="dur" id="d120" value="120" checked> 120 s</label>
+<label><input type="radio" name="dur" id="d300" value="300"> 300 s</label>
+</div></fieldset>
+<fieldset><legend>Topics</legend><div class="row" id="topics"></div></fieldset>
+<button id="start">Start</button>
+<div class="best" id="best"></div>
+<p class="note">Every answer cites the lecture slide page it comes from. ⚠ marks answers taken from a figure or the standard textbook result because the slide shows it only as a picture: check those against the page. For the constraints themselves, use <a href="https://yahye-abdiweli.github.io/constraint-sprint/">Constraint sprint</a>.</p>
+</section>
+
+<style>
+#game{display:none}
+.prompt{font-size:15px;color:var(--mut);margin-bottom:6px}
+.q{font-size:clamp(20px,3.6vw,25px);font-weight:600;margin:0 0 4px}
+.var{display:inline-block;margin-top:6px;font-size:clamp(22px,4vw,28px);color:var(--acc)}
+.src{font-size:14px;color:var(--mut);margin-bottom:18px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;display:flex;gap:12px;align-items:center;padding:12px 14px}
+.k{flex:none;width:28px;height:28px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;font:600 14px Inter,sans-serif;color:var(--mut)}
+.opts button.ok{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.opts button.bad{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.keys{color:var(--mut);font-size:13px;margin-top:14px}
+</style>
+<section id="game">
+<div class="prompt" id="prompt"></div>
+<div class="q" id="q"></div>
+<div class="src" id="src"></div>
+<div id="area"></div>
+<div class="keys">Press 1–4 or tap.</div>
+</section>
+
+<style>
+#end{display:none}
+#end h2{font-size:32px;margin:0 0 6px}
+.miss{margin-top:18px;border-top:1px solid var(--line)}
+.miss div{padding:12px 0;border-bottom:1px solid var(--line)}
+.miss b{display:block;font-size:15px}
+.miss small{color:var(--mut)}
+.again{display:flex;gap:10px;margin-top:18px}
+.again button{flex:1}
+</style>
+<section id="end">
+<h2 id="final"></h2>
+<div class="best" id="best2"></div>
+<div class="miss" id="miss"></div>
+<div class="again"><button id="again">Again (Enter)</button><button id="menu">Change settings</button></div>
+</section>
+<style>.home{margin:12px 0 12px;font-size:14px}.home a{color:inherit;opacity:.75}
+:root,:root[data-theme]{color-scheme:dark;--bg:#0b4aa8;--ink:#eef5ff;--mut:#b8cff5;--line:rgba(238,245,255,.55);--acc:#ffd23f;--ok:#7dffb0;--bad:#ff8a8a;--card:rgba(255,255,255,.06)}
+body{font-family:Sora,sans-serif;background-color:#0b4aa8;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);background-size:20px 20px,20px 20px,100px 100px,100px 100px}
+h1{font:700 clamp(36px,7vw,56px)/1 Sora,sans-serif;letter-spacing:-.02em}
+h1::after{content:"";display:block;width:120px;height:4px;background:#ffd23f;margin-top:10px}
+.sub{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.02em}
+.bar{font-family:"IBM Plex Mono",monospace;border-bottom:1px dashed var(--line)}
+#setup fieldset{border:1px dashed var(--line);border-radius:0}
+.row label,button{border-radius:2px;border:1px solid var(--line);background:rgba(11,74,168,.6)}
+.row input{accent-color:#ffd23f}
+#start{background:#ffd23f;color:#0b2f6b;border-color:#ffd23f}
+.q{font-weight:600}
+.var{color:#ffd23f}
+.src,.keys,.note,.best{font-family:"IBM Plex Mono",monospace}
+.k{border-radius:2px;border-color:#ffd23f;color:#ffd23f;font-family:"IBM Plex Mono",monospace}
+.opts button:hover{background:rgba(255,210,63,.12)}
+a{color:#ffd23f}
+</style>
+</main>
+
+<script>
+{
+/* ---------- DATA (every item cites its slide page; warn = check against the slide) ---------- */
+const SHOCKS=[
+{t:1,shock:"Dividends rise or taxes fall (π − T ↑)",model:"One-period consumer",src:"T1 p.20, Fig 4.7",eff:{"C":"↑","leisure l":"↑","labour supply Nˢ":"↓"},why:"Pure income effect: the consumer is richer and consumption and leisure are both normal goods, so both rise and labour supply falls."},
+{t:1,shock:"Real wage rises (w ↑)",model:"One-period consumer",src:"T1 p.22, Fig 4.8",eff:{"C":"↑","leisure l":"?"},why:"Substitution effect (leisure is dearer, so l falls) and income effect (richer, so l rises) pull leisure in opposite directions; both raise C."},
+{t:2,shock:"Government spending rises (G ↑), financed by lump-sum taxes",model:"One-period model",src:"T2 p.18, Fig 5.6",eff:{"C":"↓","leisure l":"↓","employment N":"↑","output Y":"↑","real wage w":"↓"},why:"Pure negative income effect: higher taxes make the consumer poorer, so they consume less and work more; more labour lowers MP_N, so w falls."},
+{t:2,shock:"Total factor productivity rises (z ↑)",model:"One-period model",src:"T2 p.27, Figs 5.8–5.10",eff:{"C":"↑","leisure l":"?","employment N":"?","output Y":"↑","real wage w":"↑"},why:"The PPF shifts out and steepens: the income effect raises leisure while the substitution effect lowers it, so hours are ambiguous; C, Y and w rise."},
+{t:3,shock:"Current income rises (y ↑)",model:"Two-period consumer",src:"T3 p.18, Fig 9.5",eff:{"c":"↑","c′":"↑","saving s":"↑"},why:"Consumption smoothing: lifetime wealth rises and the consumer spreads the gain over both periods, saving part of today's extra income."},
+{t:3,shock:"Future income rises (y′ ↑)",model:"Two-period consumer",src:"T3 pp.23–24, Fig 9.8",warn:1,eff:{"c":"↑","c′":"↑","saving s":"↓"},why:"Consumption smoothing: lifetime wealth rises but current income does not, so the consumer saves less (borrows) to consume more today."},
+{t:3,shock:"Real interest rate rises (r ↑) for a lender",model:"Two-period consumer",src:"T3 p.32, Table 9.2; Fig 9.13",eff:{"c":"?","c′":"↑","saving s":"?"},why:"For a lender the income effect (richer) raises c while the substitution effect (future consumption cheaper) lowers it; both raise c′."},
+{t:3,shock:"Real interest rate rises (r ↑) for a borrower",model:"Two-period consumer",src:"T3 p.33, Table 9.3; Fig 9.14",eff:{"c":"↓","c′":"?","saving s":"↑"},why:"For a borrower the income effect (poorer) and the substitution effect both lower c; on c′ they conflict, so c′ is ambiguous."},
+{t:3,shock:"Current tax cut, paid for by government borrowing and higher future taxes (Ricardian equivalence)",model:"Two-period model",src:"T3 pp.43–47, Figs 9.16–9.17",warn:1,eff:{"c":"0","c′":"0","private saving s":"↑"},why:"Lifetime wealth is unchanged because the present value of taxes still equals the present value of G, so the consumer saves the whole tax cut to pay the later tax."},
+{t:4,shock:"Current tax cut for a credit-constrained consumer (saves zero; borrowing rate above lending rate)",model:"Credit market imperfections",src:"T4 p.11, Fig 10.2",eff:{"c":"↑","saving s":"0"},why:"Ricardian equivalence fails: the consumer wanted to borrow but faced a higher loan rate, so the entire tax cut is spent on current consumption."},
+{t:4,shock:"Fraction of creditworthy borrowers falls (a ↓)",model:"Asymmetric information",src:"T4 pp.16–20, Fig 10.3",eff:{"default premium r₂ − r₁":"↑","borrowers' consumption c":"↓"},why:"Banks cannot tell good borrowers from bad, so the loan rate rises to cover more defaults; every borrower's budget constraint shifts in."},
+{t:4,shock:"House price falls (pH ↓) with a binding collateral constraint",model:"Limited commitment",src:"T4 pp.24–28, Fig 10.5",warn:1,eff:{"constrained borrower's c":"↓"},why:"Less collateral tightens c ≤ y − t + pH/(1+r), so a constrained borrower must cut current consumption."},
+{t:5,shock:"Temporary rise in current government spending (G ↑)",model:"Real intertemporal model",src:"T5 pp.53–55, Fig 11.22",eff:{"output Y":"↑","real interest rate r":"↑","real wage w":"↓","consumption C":"↓","investment I":"↓","employment N":"↑"},why:"Higher taxes lower lifetime wealth, so labour and output supply rise, while output demand rises one-for-one with G; r rises and crowds out both C and I."},
+{t:5,shock:"Fall in the current capital stock (K ↓), e.g. war or disaster",model:"Real intertemporal model",src:"T5 pp.56–57, Fig 11.24",eff:{"output Y":"?","real interest rate r":"↑","real wage w":"↓","employment N":"?"},why:"Output supply shifts left (less capital) while output demand shifts right (firms invest to rebuild), so the effect on Y depends on which shift is larger."},
+{t:5,shock:"Current total factor productivity rises (z ↑)",model:"Real intertemporal model",src:"T5 pp.58–59, Fig 11.25",eff:{"real interest rate r":"↓","consumption C":"↑","investment I":"↑","employment N":"↑","real wage w":"↑","output Y":"↑"},why:"Output supply shifts right and r falls, raising C and I; higher MP_N raises labour demand, so w and N rise."},
+{t:5,shock:"Future TFP expected to rise (z′ ↑), a news shock",model:"Real intertemporal model",src:"T5 pp.61–63, Fig 11.27",eff:{"output Y":"↑","real interest rate r":"↑","investment I":"↑","consumption C":"?","employment N":"↑","real wage w":"↓"},why:"Firms invest more today expecting a higher future MP_K, shifting output demand right; r rises, and higher lifetime wealth against a higher r leaves C ambiguous."}
+];
+const SIGN={"↑":"↑ Rises","↓":"↓ Falls","?":"? Ambiguous","0":"0 No change"};
+
+const POOL=["Shifts right","Shifts left","Shifts up","Shifts down","Shifts out (parallel)","Shifts in","Shifts out and becomes steeper","Pivots around the endowment point","No shift: movement along the curve"];
+const SHIFTS=[
+{t:1,curve:"consumer's budget line (one period)",shock:"π − T rises",ans:"Shifts up",src:"T1 pp.20–21, Fig 4.7",warn:1},
+{t:1,curve:"labour supply curve Nˢ (one period)",shock:"the real wage w rises",ans:"No shift: movement along the curve",src:"T1 p.24, Fig 4.9",warn:1},
+{t:1,curve:"labour demand curve Nᵈ (the MP_N schedule)",shock:"total factor productivity z rises",ans:"Shifts right",src:"T1 pp.40–41, Figs 4.16–4.17; T5 p.25"},
+{t:1,curve:"labour demand curve Nᵈ (the MP_N schedule)",shock:"the capital stock K rises",ans:"Shifts right",src:"T1 p.39, Fig 4.15; T5 p.25"},
+{t:2,curve:"PPF",shock:"G rises",ans:"Shifts down",src:"T2 pp.18–19, Fig 5.6"},
+{t:2,curve:"PPF",shock:"z rises",ans:"Shifts out and becomes steeper",src:"T2 pp.27–28, Fig 5.8"},
+{t:3,curve:"two-period budget line",shock:"the real interest rate r rises",ans:"Pivots around the endowment point",src:"T3 pp.28–29, Fig 9.12",warn:1},
+{t:3,curve:"two-period budget line",shock:"current income y rises",ans:"Shifts out (parallel)",src:"T3 pp.18–19, Fig 9.5",warn:1},
+{t:4,curve:"borrowers' budget constraint",shock:"the fraction of creditworthy borrowers a falls",ans:"Shifts in",src:"T4 p.20, Fig 10.3"},
+{t:5,curve:"current labour supply curve Nˢ",shock:"the real interest rate r rises",ans:"Shifts right",src:"T5 p.10, Fig 11.2 (p.12)"},
+{t:5,curve:"current labour supply curve Nˢ",shock:"lifetime wealth rises (taxes fall)",ans:"Shifts left",src:"T5 p.10, Fig 11.3 (p.13)"},
+{t:5,curve:"demand for consumption goods Cᵈ",shock:"the real interest rate r rises",ans:"Shifts down",src:"T5 pp.14–16, Fig 11.5"},
+{t:5,curve:"demand for consumption goods Cᵈ",shock:"lifetime wealth rises",ans:"Shifts up",src:"T5 p.17, Fig 11.6"},
+{t:5,curve:"optimal investment schedule Iᵈ",shock:"the current capital stock K falls",ans:"Shifts right",src:"T5 p.32, Fig 11.10"},
+{t:5,curve:"optimal investment schedule Iᵈ",shock:"future TFP z′ is expected to rise",ans:"Shifts right",src:"T5 p.32, Fig 11.10"},
+{t:5,curve:"optimal investment schedule Iᵈ",shock:"the default premium rises",ans:"Shifts left",src:"T5 p.36, Fig 11.11",warn:1},
+{t:5,curve:"output demand curve Yᵈ",shock:"current government spending G rises",ans:"Shifts right",src:"T5 p.50, Fig 11.20"},
+{t:5,curve:"output demand curve Yᵈ",shock:"the present value of taxes falls",ans:"Shifts right",src:"T5 p.49"},
+{t:5,curve:"output demand curve Yᵈ",shock:"future TFP z′ is expected to rise",ans:"Shifts right",src:"T5 p.49"},
+{t:5,curve:"output demand curve Yᵈ",shock:"the current capital stock K falls",ans:"Shifts right",src:"T5 p.49"},
+{t:5,curve:"output demand curve Yᵈ",shock:"the real interest rate r rises",ans:"No shift: movement along the curve",src:"T5 pp.47–48, Figs 11.18–11.19",warn:1},
+{t:5,curve:"output supply curve Yˢ",shock:"current TFP z rises",ans:"Shifts right",src:"T5 p.46, Fig 11.17",warn:1},
+{t:5,curve:"output supply curve Yˢ",shock:"current or future government spending rises",ans:"Shifts right",src:"T5 p.45, Fig 11.16",warn:1},
+{t:5,curve:"output supply curve Yˢ",shock:"the real interest rate r rises",ans:"No shift: movement along the curve",src:"T5 p.44, Fig 11.15",warn:1}
+];
+
+const CONDS=[
+{t:1,name:"Consumer's optimum, one period (labour–leisure choice)",eq:"MRS_l,C = w",wrong:["MRS_l,C = 1/w","MRS_l,C = 1 + r","MRS_C,l = π − T"],src:"T1 pp.16–18, Fig 4.5; T5 p.9",warn:1},
+{t:1,name:"Firm's labour demand (profit maximisation)",eq:"MP_N = w",wrong:["MP_N = 1/w","MP_N = r","MP_K = w"],src:"T1 p.42; T5 p.23",warn:1},
+{t:1,name:"Production function",eq:"Y = zF(K, N)",wrong:["Y = F(zK, N)","Y = zK + N","Y = F(K, N)/z"],src:"T1 p.34",warn:1},
+{t:1,name:"Marginal product of labour, Cobb–Douglas Y = zK^α N^(1−α)",eq:"MP_N = (1 − α)z(K/N)^α",wrong:["MP_N = αz(K/N)^(1−α)","MP_N = (1 − α)z(N/K)^α","MP_N = (1 − α)(K/N)^α"],src:"T1 p.44",warn:1},
+{t:2,name:"Pareto optimum (social planner)",eq:"MRS_l,C = MRT_l,C = MP_N",wrong:["MRS_l,C = MRT_l,C = 1 + r","MRS_l,C = MRT_l,C = MP_K","MRS_l,C = w(1 − t) = MP_N"],src:"T2 pp.13–14, Fig 5.4",warn:1},
+{t:2,name:"Income–expenditure identity, one-period model",eq:"Y = C + G",wrong:["Y = C + I + G","Y = C − G","Y = C + G + T"],src:"T2 p.7",warn:1},
+{t:3,name:"Consumer's optimum, two periods (intertemporal choice)",eq:"MRS_c,c′ = 1 + r",wrong:["MRS_c,c′ = 1/(1 + r)","MRS_c,c′ = r","MRS_c,c′ = w"],src:"T3 pp.15–17; T5 p.9"},
+{t:3,name:"Ricardian equivalence: each consumer's lifetime tax burden",eq:"t + t′/(1 + r) = [G + G′/(1 + r)]/N",wrong:["t + t′ = (G + G′)/N","t + t′(1 + r) = [G + G′(1 + r)]/N","t = G/N"],src:"T3 p.44",warn:1},
+{t:4,name:"Bank zero-profit condition with defaulting borrowers",eq:"a(1 + r₂) = 1 + r₁",wrong:["1 + r₂ = a(1 + r₁)","a(1 + r₁) = 1 + r₂","r₂ = r₁"],src:"T4 p.16",warn:1},
+{t:5,name:"Consumer's optimum, current labour–leisure (RIM)",eq:"MRS_l,C = w",wrong:["MRS_l,C = w′","MRS_l,C = 1 + r","MRS_l,C = w/(1 + r)"],src:"T5 p.9"},
+{t:5,name:"Consumer's optimum, future labour–leisure (RIM)",eq:"MRS_l′,C′ = w′",wrong:["MRS_l′,C′ = w","MRS_l′,C′ = (1 + r)w′","MRS_l′,C′ = w′/(1 + r)"],src:"T5 p.9"},
+{t:5,name:"Firm's objective: present value of profits",eq:"V = π + π′/(1 + r)",wrong:["V = π + π′(1 + r)","V = π − π′/(1 + r)","V = π + π′"],src:"T5 p.22"},
+{t:5,name:"Optimal investment rule",eq:"MP_K′ − d = r",wrong:["MP_K′ = r","MP_K′ + d = r","MP_K − d = r"],src:"T5 p.29"},
+{t:5,name:"Output demand multiplier of a temporary rise in G",eq:"(Y₂ᵈ − Y₁ᵈ)/(G₂ − G₁) = 1",wrong:["(Y₂ᵈ − Y₁ᵈ)/(G₂ − G₁) = MPC","(Y₂ᵈ − Y₁ᵈ)/(G₂ − G₁) = 1/(1 − MPC)","(Y₂ᵈ − Y₁ᵈ)/(G₂ − G₁) = 0"],src:"T5 p.53"},
+{t:5,name:"Income–expenditure identity, real intertemporal model",eq:"Y = C + I + G",wrong:["Y = C + G","Y = C + I","Y = C + I − G"],src:"T5 pp.47–48",warn:1}
+];
+
+const HINTS={signs:"A shock and one variable: rises, falls, ambiguous or no change.",why:"A shock: pick the mechanism that explains its effects.",shift:"A shock and a curve: which way does the curve move?",cpick:"A condition's name: pick the correct equation.",cname:"An equation: pick which condition it is."};
+const TN={1:"T1 Consumer & firm",2:"T2 One-period",3:"T3 Two-period",4:"T4 Credit frictions",5:"T5 RIM"};
+
+/* ---------- ENGINE ---------- */
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
+
+$("topics").innerHTML=[1,2,3,4,5].map(t=>`<label><input type="checkbox" id="t${t}" value="${t}" checked> ${TN[t]}</label>`).join("");
+const topics=()=>[1,2,3,4,5].filter(t=>$("t"+t).checked);
+const key=()=>`ms-best-${val("drill")}-${val("dur")}`;
+const showBest=()=>{$("drillhint").textContent=HINTS[val("drill")];const b=store.get(key());$("best").textContent=b?`Best for this drill and duration: ${b}`:"No best score yet for this drill and duration."};
+document.querySelectorAll("#setup input").forEach(e=>e.addEventListener("change",showBest));
+showBest();
+
+let st={},timer=null,lock=false,cur=null,bag=[],last="";
+const w=x=>x.warn?" ⚠":"";
+
+function build(){ // list of question generators for the chosen drill and topics
+  const tp=st.topics,d=st.drill;
+  if(d==="signs")return SHOCKS.filter(s=>tp.includes(s.t)).flatMap(s=>Object.keys(s.eff).map(v=>({s,v})));
+  if(d==="why")return SHOCKS.filter(s=>tp.includes(s.t)).map(s=>({s}));
+  if(d==="shift")return SHIFTS.filter(s=>tp.includes(s.t)).map(s=>({s}));
+  return CONDS.filter(s=>tp.includes(s.t)).map(s=>({s}));
+}
+function next(){const all=build();if(!bag.length)bag=shuf(all);let x=bag.pop();const id=JSON.stringify([x.s.src,x.v]);if(id===last&&all.length>1){bag.unshift(x);x=bag.pop()}last=JSON.stringify([x.s.src,x.v]);return x}
+
+function draw(){
+  const x=next(),s=x.s,d=st.drill;lock=false;let opts,prompt,q,src="";
+  if(d==="signs"){
+    prompt=s.model+" · what happens to…";
+    q=`${esc(s.shock)}<br><span class="var">${esc(x.v)}</span>`;src=s.src+w(s);
+    opts=["↑","↓","?","0"].map(k=>({s:SIGN[k],ok:s.eff[x.v]===k}));
+    cur={s,label:`${s.shock}: ${x.v}`,answer:SIGN[s.eff[x.v]]};
+  }else if(d==="why"){
+    prompt=s.model+" · why do the effects happen?";
+    q=esc(s.shock);src=s.src+w(s);
+    const pool=SHOCKS.filter(o=>o!==s);const others=shuf(pool.filter(o=>o.t===s.t)).concat(shuf(pool.filter(o=>o.t!==s.t))).slice(0,3);
+    opts=shuf([{s:s.why,ok:1},...others.map(o=>({s:o.why,ok:0}))]);
+    cur={s,label:s.shock,answer:s.why};
+  }else if(d==="shift"){
+    prompt="What happens to the curve?";
+    q=`${esc(s.shock[0].toUpperCase()+s.shock.slice(1))}.<br><span class="var">The ${esc(s.curve)}</span>`;src=s.src+w(s);
+    opts=shuf([{s:s.ans,ok:1},...shuf(POOL.filter(p=>p!==s.ans)).slice(0,3).map(p=>({s:p,ok:0}))]);
+    cur={s,label:`${s.curve} when ${s.shock}`,answer:s.ans};
+  }else if(d==="cpick"){
+    prompt="Which equation is correct?";q=esc(s.name);src=s.src+w(s);
+    opts=shuf([{s:s.eq,ok:1,eq:1},...s.wrong.map(o=>({s:o,ok:0,eq:1}))]);
+    cur={s,label:s.name,answer:s.eq};
+  }else{
+    prompt="Which condition is this?";q=`<span class="eq">${esc(s.eq)}</span>`;
+    const pool=CONDS.filter(o=>o!==s&&o.eq!==s.eq);const others=shuf(pool.filter(o=>o.t===s.t)).concat(shuf(pool.filter(o=>o.t!==s.t))).slice(0,3);
+    opts=shuf([{s:s.name+" ("+s.src+")",ok:1},...others.map(o=>({s:o.name+" ("+o.src+")",ok:0}))]);
+    cur={s,label:s.eq,answer:s.name};
+  }
+  cur.opts=opts;
+  $("prompt").textContent=prompt;$("q").innerHTML=q;$("src").textContent=src;
+  $("area").innerHTML=`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span><span${o.eq?' class="eq"':""}>${esc(o.s)}</span></button>`).join("")}</div>`;
+}
+function answer(i){
+  if(lock||!cur||!cur.opts[i])return;lock=true;const o=cur.opts[i];const btns=document.querySelectorAll(".opts button");
+  if(o.ok){st.score++;btns[i].classList.add("ok");$("score").textContent=st.score;setTimeout(draw,180)}
+  else{btns[i].classList.add("bad");btns[cur.opts.findIndex(x=>x.ok)].classList.add("ok");st.miss.push(cur);setTimeout(draw,st.drill==="why"?2200:1200)}
+}
+function start(){
+  const tp=topics();st={drill:val("drill"),dur:+val("dur"),topics:tp,score:0,miss:[],left:+val("dur")};
+  if(!tp.length||!build().length){$("best").textContent="No questions for these topics in this drill. Pick more topics.";return}
+  bag=[];last="";$("setup").style.display="none";$("end").style.display="none";$("game").style.display="block";
+  $("score").textContent=0;clearInterval(timer);timer=setInterval(tick,1000);tick();draw();
+}
+function tick(){$("time").textContent=st.left;$("time").classList.toggle("low",st.left<=10);if(st.left<=0)return finish();st.left--}
+function finish(){
+  clearInterval(timer);timer=null;$("game").style.display="none";$("end").style.display="block";
+  $("final").textContent=`Score: ${st.score}`;window.hqNote&&hqNote({score:st.score,missed:st.miss.length,mode:String(st.drill||st.mode||""),secs:st.dur});
+  const k=`ms-best-${st.drill}-${st.dur}`;const b=store.get(k)||0;
+  if(st.score>b){store.set(k,st.score);$("best2").textContent=`New best for this drill and duration (previous ${b}).`}else $("best2").textContent=`Best for this drill and duration: ${b}`;
+  const seen={};const m=st.miss.filter(c=>!seen[c.label]&&(seen[c.label]=1));
+  $("miss").innerHTML=m.length?`<p style="margin:14px 0 4px;font-weight:600">Got wrong (${m.length}). Write each answer out once, with the reason:</p>`+m.map(c=>`<div><b>${esc(c.label)}</b>${esc(c.answer)}<br><small>${esc(c.s.src)}${w(c.s)}</small></div>`).join(""):`<p style="margin-top:14px">No mistakes.</p>`;
+  $("time").textContent="–";$("time").classList.remove("low");
+}
+$("start").addEventListener("click",start);
+$("again").addEventListener("click",start);
+$("menu").addEventListener("click",()=>{$("end").style.display="none";$("setup").style.display="block";showBest()});
+$("area").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.i!==undefined)answer(+b.dataset.i)});
+addEventListener("keydown",e=>{if(timer){if(/^[1-4]$/.test(e.key))answer(+e.key-1)}else if(e.key==="Enter"&&$("end").style.display==="block")start()});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="../hq-log.js"></script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="darkreader-lock">
+<meta name="color-scheme" content="only light">
+<title>Revision HQ</title>
+<meta name="claude:search" content="A personal revision and habits tracker shaped like a small 3D blocky town. You walk a character into buildings to tick off daily study blocks, sleep rules, health numbers and spending rules, earning XP and coins to furnish a home. It also holds study games and a mock exam timer that log time automatically.">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:only dark}
+body{margin:0;background:#0e0b1e;color:#ece8ff;font:16px/1.45 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 70px}
+h1{font-size:1.45rem;margin:0}
+h2{font-size:1.05rem;margin:22px 0 6px;border-bottom:1px solid #3a3460;padding-bottom:3px}
+p{margin:6px 0}
+a{color:#c9c2ff}
+.muted{color:#a49fc4}.small{font-size:.85rem}
+.top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.datebar{display:flex;align-items:center;gap:6px;margin:10px 0}
+.datebar b{min-width:130px;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px;border-bottom:2px solid #3a3460}
+nav button{border:1px solid #3a3460;border-bottom:0;background:#17142c;color:#ece8ff;padding:6px 11px;font:inherit;font-size:.92rem;cursor:pointer;border-radius:3px 3px 0 0}
+nav button.on{background:#ffd23f;color:#1a1530;border-color:#ffd23f}
+button{font:inherit;color:#ece8ff;padding:5px 11px;border:1px solid #4a4380;background:#1c1836;cursor:pointer;border-radius:3px}
+button.main{background:#2f6bff;border-color:#2f6bff;color:#fff}button:disabled{opacity:.55;cursor:default}
+button.sm{padding:2px 8px;font-size:.85rem}
+input,select{font:inherit;color:#ece8ff;background:#15122b;padding:4px 6px;border:1px solid #4a4380;border-radius:3px}
+input[type=number]{width:96px}
+.item{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #2a2548;flex-wrap:wrap}
+.item .txt{flex:1 1 220px}
+.item .st{font-weight:600;font-size:.85rem}
+.done{color:#39d98a}.missed{color:#ff6b81}.open{color:#8f89b5}
+.reason{display:flex;gap:6px;width:100%;margin-top:4px}
+.reason input{flex:1}
+table{border-collapse:collapse;width:100%;margin:6px 0}
+th,td{border:1px solid #3a3460;padding:5px 7px;text-align:left;vertical-align:top;font-size:.92rem}
+th{background:#1c1836}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.grid label{display:grid;gap:2px;font-size:.85rem}
+.grid input,.grid select{width:100%}
+.links{display:grid;gap:8px}
+.links a{display:block;border:1px solid #4a4380;background:#17142c;padding:10px 12px;text-decoration:none}
+.links a b{display:block}
+.warn{background:#2c2410;border-left:3px solid #a35a00;padding:6px 10px;margin:8px 0}
+.hide{display:none}
+.hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+.xpbar{flex:1 1 120px;height:10px;background:#2a2548;border:1px solid #4a4380;border-radius:6px;overflow:hidden}
+.xpbar div{height:100%;background:#e0a800}
+.town{width:100%;height:auto;border:2px solid #3b2f2a;border-radius:6px;margin:6px 0}
+.bld{cursor:pointer}.bld:hover rect,.bld:focus rect{filter:brightness(1.06)}.bld:focus{outline:none}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.room{display:block;border:1px solid #4a4380;border-radius:8px;padding:10px;text-decoration:none;background:#17142c}
+.room b{display:block}.room span{font-size:.85rem;color:#a49fc4}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:4px;justify-content:center;margin:6px 0}.pad button{font-size:18px;touch-action:none}.pad [data-dir=up]{grid-column:2}.pad [data-dir=left]{grid-column:1;grid-row:2}.pad [data-dir=down]{grid-column:2;grid-row:2}.pad [data-dir=right]{grid-column:3;grid-row:2}
+canvas.town3d{width:100%;aspect-ratio:4/3;max-height:70vh;display:block;border:2px solid #3b2f2a;border-radius:6px;touch-action:none;outline:none}
+canvas.town{image-rendering:pixelated;touch-action:none;outline:none}
+.room-svg{width:100%;height:auto;border:2px solid #3b2f2a;border-radius:6px}
+
+main{max-width:1100px}
+.cityhost{position:relative;border-radius:10px;overflow:hidden;background:#140f2a;border:1px solid #3a3460}
+canvas.city3d{display:block;width:100%;height:min(72vh,640px);touch-action:none;outline:none}
+.ov-hud{position:absolute;top:0;left:0;right:0;pointer-events:none}
+.chud{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(#0e0b1ee6,#0e0b1e00)}
+.chud .lbl{display:block;font-size:11px;color:#a49fc4}.chud b{font-size:1.25rem}.chud .gold{color:#ffd23f}
+.chud i.xp{display:block;width:110px;height:5px;background:#2a2548;border-radius:3px;margin-top:3px;overflow:hidden}.chud i.xp em{display:block;height:100%;background:#7b5cff}
+.ov-week{position:absolute;left:10px;bottom:10px;background:#0e0b1ed9;border:1px solid #3a3460;border-radius:10px;padding:8px 12px;min-width:230px;font-size:13px}
+.phase b{display:block;margin-bottom:4px}.pbar{display:grid;grid-template-columns:92px 1fr 34px;gap:8px;align-items:center;margin:3px 0}
+.pbar i{display:block;height:5px;background:#2a2548;border-radius:3px;overflow:hidden}.pbar em{display:block;height:100%;background:#39d98a}
+.ov-go{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#ffd23f;color:#1a1530;border:0;font-weight:800;padding:9px 18px;border-radius:8px;box-shadow:0 4px 18px #0008}
+.ov-panel{position:absolute;top:58px;right:10px;bottom:10px;width:min(380px,calc(100% - 20px));overflow:auto;background:#120f26f2;border:1px solid #3a3460;border-radius:12px;padding:12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.qrow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:9px 10px;margin:6px 0;border:1px solid #3a3460;border-radius:9px;background:#1a1733}
+.qrow.done{border-color:#39d98a66;color:inherit}.qrow.missed{border-color:#ff6b8166;color:inherit}
+.qtxt{font-size:.92rem}.qxp{font-size:12px;color:#ffd23f;white-space:nowrap}.qbtn{grid-column:1/-1;display:flex;gap:6px}
+.qrow .reason{grid-column:1/-1}
+.qlinks{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.qlinks a{border:1px solid #4a4380;border-radius:8px;padding:6px 10px;text-decoration:none;background:#1c1836;font-size:.9rem}
+.shoptabs{display:flex;gap:6px;margin:8px 0}.shoptabs button.on{background:#ffd23f;color:#1a1530;border-color:#ffd23f}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.card{display:grid;gap:4px;padding:10px;border:1px solid #3a3460;border-radius:10px;background:#1a1733}.card .price{color:#ffd23f;font-weight:700;font-size:.9rem}
+.pad button{background:#1c1836}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ffd23f;color:#1a1530;padding:8px 14px;border-radius:8px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}#toast.on{opacity:1}
+@media(max-width:640px){.ov-week{display:none}.ov-panel{top:auto;left:10px;right:10px;width:auto;height:58%}canvas.city3d{height:68vh}.chud{gap:12px}.chud b{font-size:1.05rem}}</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>Revision HQ</h1><span id="sync" class="small muted">Loading…</span></div>
+<div class="datebar"><button id="prev" aria-label="Previous day">‹</button><b id="dateLbl"></b><button id="next" aria-label="Next day">›</button><button id="todayBtn" class="sm">Today</button></div>
+<nav id="tabs"></nav>
+<div id="view"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="town.js"></script>
+<script src="city3d.js"></script>
+<script>
+/* ---------- helpers ---------- */
+function toast(m) { let t = document.getElementById("toast"); if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); } t.textContent = m; t.className = "on"; clearTimeout(toast.h); toast.h = setTimeout(() => t.className = "", 3500); }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ds = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ds(d); };
+const nice = s => parse(s).toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short"});
+const weekStart = s => { const d = parse(s); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); return ds(d); };
+const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
+const fmt = n => n == null ? "–" : Math.round(n).toLocaleString("en-GB");
+
+const DEFAULT = {
+  targets: {kcal: 2100, protein: 180, fibre: 30, steps: 12000},
+  money: {max: 2, cap: 12, days: [2, 6]},
+  rules: [
+    {id: "bed", cat: "rules", text: "In bed by 23:00 last night"},
+    {id: "screens", cat: "rules", text: "Screens off by midnight last night"},
+    {id: "caffeine", cat: "rules", text: "No caffeine after 16:00"},
+    {id: "kcal", cat: "health", text: "Calories within target", auto: "kcal"},
+    {id: "protein", cat: "health", text: "Protein target hit", auto: "protein"},
+    {id: "fibre", cat: "health", text: "Fibre target hit", auto: "fibre"},
+    {id: "steps", cat: "health", text: "Steps target hit", auto: "steps"},
+    {id: "takeaway", cat: "money", text: "Takeaway rule kept", auto: "take"}
+  ],
+  events: []
+};
+const CATS = [["uni", "Uni"], ["rules", "Sleep and caffeine"], ["health", "Health"], ["money", "Money"]];
+const TABS = [["town", "Town"], ["today", "Today"], ["week", "Week"], ["uni", "Uni"], ["health", "Health"], ["money", "Money"], ["home", "Home"], ["shop", "Shop"], ["study", "Study"], ["settings", "Settings"]];
+
+/* ---------- state ---------- */
+const S = {db: null, ready: false, cfg: null, days: {}, health: {}, money: {}, sessions: [], date: ds(new Date()), tab: (location.hash.slice(1) || "town")};
+const cfg = () => S.cfg || DEFAULT;
+
+/* ---------- rendering guard: never rebuild while typing ---------- */
+let pending = false;
+function render() {
+  const a = document.activeElement;
+  if (a && $("view").contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) { pending = true; return; }
+  pending = false; draw();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (pending) render(); }, 50));
+
+function draw() {
+  $("dateLbl").textContent = nice(S.date) + (S.date === ds(new Date()) ? " (today)" : "");
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? "on" : ""}">${l}</button>`).join("");
+  const v = {town: vTown, today: vToday, week: vWeek, uni: vUniTown, health: vHealth, money: vMoney, home: vHome, shop: vShop, study: vStudy, settings: vSettings}[S.tab] || vTown;
+  if (S.tab === "town" && typeof City !== "undefined" && City) { if ($("townHost") && $("townHost").querySelector("canvas")) { City.refresh(); return; } $("view").innerHTML = v(); City.mount(); return; }
+  if (S.tab === "town" && $("townHost") && typeof Town !== "undefined") { const hud = document.createElement("div"); hud.innerHTML = v(); const nh = hud.querySelector(".hud"), oh = $("view").querySelector(".hud"); if (nh && oh) oh.replaceWith(nh); return; }
+  $("view").innerHTML = v();
+  if (S.tab === "town") Town.mount();
+}
+
+/* ---------- item logic ---------- */
+function itemsFor(date) {
+  if (cfg().start && date < cfg().start) return [];
+  const day = S.days[date] || {};
+  const extra = (day.extra || []).map(x => Object.assign({}, x));
+  const wd = parse(date).getDay();
+  const rules = cfg().rules.filter(r => !r.days || r.days.includes(wd));
+  return extra.concat(rules);
+}
+function autoState(it, date) {
+  const t = cfg().targets, h = S.health[date];
+  if (it.auto === "take") return takeState(date);
+  if (!h) return {s: null, info: "No numbers yet"};
+  const val = num(h[it.auto]);
+  if (val == null) return {s: null, info: "No number yet"};
+  const tg = t[it.auto];
+  const ok = it.auto === "kcal" ? val <= tg : val >= tg;
+  return {s: ok ? "done" : "missed", info: `${fmt(val)} / ${it.auto === "kcal" ? "max " : ""}${fmt(tg)}${it.auto === "kcal" ? " kcal" : it.auto === "steps" ? "" : " g"}`};
+}
+function takeaways(date) { return ((S.money[date] || {}).takeaways) || []; }
+function weekTakeCount(date) { let n = 0; for (let d = weekStart(date); d <= date; d = addDays(d, 1)) n += takeaways(d).length; return n; }
+function takeState(date) {
+  const m = cfg().money, tk = takeaways(date);
+  if (!tk.length) return {s: "done", info: `None today · ${weekTakeCount(date)}/${m.max} this week`};
+  const bad = [];
+  if (weekTakeCount(date) > m.max) bad.push(`over ${m.max} this week`);
+  if (tk.some(x => num(x.amount) > m.cap)) bad.push(`over £${m.cap}`);
+  if (tk.some(x => !x.collected)) bad.push("delivered");
+  if (m.days && !m.days.includes(parse(date).getDay())) bad.push("not a takeaway day");
+  return {s: bad.length ? "missed" : "done", info: `${tk.length} today · ${weekTakeCount(date)}/${m.max} this week${bad.length ? " · " + bad.join(", ") : ""}`};
+}
+function statusOf(it, date) {
+  const rec = ((S.days[date] || {}).status || {})[it.id] || {};
+  if (it.auto) { const a = autoState(it, date); return {s: a.s, info: a.info, reason: rec.reason || "", manual: false}; }
+  return {s: rec.s || null, info: "", reason: rec.reason || "", manual: true};
+}
+
+/* ---------- views ---------- */
+function vToday() {
+  if (!S.ready) return `<p class="muted">Loading your data…</p>`;
+  const date = S.date, items = itemsFor(date);
+  let open = 0, miss = 0, done = 0;
+  const sec = CATS.map(([c, label]) => {
+    const list = items.filter(i => i.cat === c);
+    if (!list.length) return c === "uni" ? `<h2>${label}</h2><p class="muted small">Nothing planned. Claude adds blocks here when you plan in chat.</p>` : "";
+    return `<h2>${label}</h2>` + list.map(it => {
+      const st = statusOf(it, date);
+      if (st.s === "done") done++; else if (st.s === "missed") miss++; else open++;
+      const needReason = st.s === "missed" && !st.reason;
+      return `<div class="item"><div class="txt">${esc(it.text)}${it.time ? ` <span class="muted small">${esc(it.time)}</span>` : ""}${st.info ? `<br><span class="small muted">${esc(st.info)}</span>` : ""}</div>
+        <span class="st ${st.s || "open"}">${st.s === "done" ? "Done" : st.s === "missed" ? "Missed" : "Open"}</span>
+        ${st.manual ? `<button class="sm" data-set="done" data-id="${esc(it.id)}">Done</button><button class="sm" data-set="missed" data-id="${esc(it.id)}">Missed</button>` : ""}
+        ${st.s === "missed" ? `<div class="reason"><input id="r_${esc(it.id)}" placeholder="What happened? (required)" value="${esc(st.reason)}"><button class="sm" data-reason="${esc(it.id)}">${needReason ? "Save reason" : "Update"}</button></div>` : ""}
+        ${needReason ? `<span class="small missed" style="width:100%">A miss needs a reason.</span>` : ""}</div>`;
+    }).join("");
+  }).join("");
+  const mins = S.sessions.filter(s => s.date === date).reduce((t, s) => t + (s.mins || 0), 0);
+  const h = S.health[date] || {};
+  return `<p class="small">${done} done · <span class="missed">${miss} missed</span> · ${open} open · study logged <b>${Math.round(mins)} min</b></p>` + sec +
+    `<h2>Today's numbers</h2>${healthForm(date, h)}`;
+}
+function healthForm(date, h) {
+  const f = (k, l, step) => `<label>${l}<input type="number" step="${step || 1}" id="h_${k}" value="${esc(h[k] ?? "")}"></label>`;
+  return `<div class="grid">${f("weight", "Weight (kg)", 0.05)}${f("kcal", "Kcal")}${f("protein", "Protein (g)")}${f("fibre", "Fibre (g)")}${f("steps", "Steps")}
+    <label>Gym<select id="h_gym"><option value="">–</option><option ${h.gym === "Y" ? "selected" : ""}>Y</option><option ${h.gym === "N" ? "selected" : ""}>N</option></select></label></div>
+    <p><button class="main" data-savehealth="${date}">Save numbers for ${esc(nice(date))}</button></p>`;
+}
+function vWeek() {
+  const end = S.date, days = []; for (let i = 6; i >= 0; i--) days.push(addDays(end, -i));
+  const rows = days.map(d => {
+    const items = itemsFor(d), cells = CATS.map(([c]) => {
+      const l = items.filter(i => i.cat === c).map(i => statusOf(i, d).s);
+      const dn = l.filter(x => x === "done").length, ms = l.filter(x => x === "missed").length;
+      return l.length ? `<td class="n">${dn}/${dn + ms}${l.length - dn - ms ? `<span class="muted"> +${l.length - dn - ms}</span>` : ""}</td>` : `<td class="n muted">–</td>`;
+    }).join("");
+    const mins = S.sessions.filter(s => s.date === d).reduce((t, s) => t + (s.mins || 0), 0);
+    return `<tr><td>${esc(nice(d))}</td>${cells}<td class="n">${Math.round(mins)}</td></tr>`;
+  }).join("");
+  const misses = [];
+  for (const d of days) for (const it of itemsFor(d)) { const st = statusOf(it, d); if (st.s === "missed") misses.push(`<tr><td>${esc(nice(d))}</td><td>${esc(it.text)}</td><td>${st.reason ? esc(st.reason) : '<span class="missed">no reason given</span>'}</td></tr>`); }
+  const hs = days.map(d => S.health[d]).filter(Boolean);
+  const avg = k => { const v = hs.map(h => num(h[k])).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const wts = days.map(d => num((S.health[d] || {}).weight)).filter(x => x != null);
+  return `<h2>Last 7 days to ${esc(nice(end))}</h2><p class="small muted">Done / decided. "+n" = left open.</p>
+    <table><tr><th>Day</th>${CATS.map(c => `<th class="n">${c[1]}</th>`).join("")}<th class="n">Study min</th></tr>${rows}</table>
+    <h2>Misses and reasons</h2>${misses.length ? `<table><tr><th>Day</th><th>Item</th><th>Reason</th></tr>${misses.join("")}</table>` : `<p class="muted">None.</p>`}
+    <h2>Health averages</h2><p>Kcal ${fmt(avg("kcal"))} · protein ${fmt(avg("protein"))} g · fibre ${fmt(avg("fibre"))} g · steps ${fmt(avg("steps"))}${wts.length > 1 ? ` · weight ${wts[0]} → ${wts[wts.length - 1]} kg` : ""}</p>`;
+}
+function vUni() {
+  const today = ds(new Date());
+  const ev = (cfg().events || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const evRows = ev.map(e => { const n = Math.round((parse(e.date) - parse(today)) / 864e5);
+    return `<tr class="${n < 0 ? "muted" : ""}"><td>${esc(nice(e.date))}${e.time ? " " + esc(e.time) : ""}</td><td>${esc(e.text)}</td><td class="n">${n < 0 ? "past" : n === 0 ? "today" : n + " d"}</td></tr>`; }).join("");
+  const plan = [];
+  for (let i = 0; i < 7; i++) { const d = addDays(today, i), ex = ((S.days[d] || {}).extra || []).filter(x => x.cat === "uni");
+    if (ex.length) plan.push(`<tr><td>${esc(nice(d))}</td><td>${ex.map(x => esc(x.text) + " " + (statusOf(x, d).s === "done" ? "✓" : "")).join("<br>")}</td></tr>`); }
+  return `<h2>Exams, sits and deadlines</h2>${evRows ? `<table><tr><th>When</th><th>What</th><th class="n">In</th></tr>${evRows}</table>` : `<p class="muted">None saved yet.</p>`}
+    <h2>Planned uni blocks, next 7 days</h2>${plan.length ? `<table>${plan.join("")}</table>` : `<p class="muted small">Nothing planned yet. Claude adds blocks when you plan in chat.</p>`}`;
+}
+function vHealth() {
+  const t = cfg().targets, days = Object.keys(S.health).sort().reverse().slice(0, 21);
+  return `<h2>Numbers for ${esc(nice(S.date))}</h2>${healthForm(S.date, S.health[S.date] || {})}
+    <p class="small muted">Targets: max ${fmt(t.kcal)} kcal · ${t.protein} g protein · ${t.fibre} g fibre · ${fmt(t.steps)} steps. Change them in Settings.</p>
+    <h2>Recent days</h2>${days.length ? `<table><tr><th>Day</th><th class="n">Weight</th><th class="n">Kcal</th><th class="n">Protein</th><th class="n">Fibre</th><th class="n">Steps</th><th>Gym</th></tr>` +
+    days.map(d => { const h = S.health[d], c = (k, ok) => `<td class="n ${h[k] == null || h[k] === "" ? "" : ok ? "done" : "missed"}">${h[k] == null || h[k] === "" ? "–" : fmt(+h[k])}</td>`;
+      return `<tr><td>${esc(nice(d))}</td><td class="n">${h.weight ?? "–"}</td>${c("kcal", +h.kcal <= t.kcal)}${c("protein", +h.protein >= t.protein)}${c("fibre", +h.fibre >= t.fibre)}${c("steps", +h.steps >= t.steps)}<td>${esc(h.gym || "–")}</td></tr>`; }).join("") + `</table>` : `<p class="muted">No numbers yet.</p>`}`;
+}
+function vMoney() {
+  const m = cfg().money, d = S.date, tk = takeaways(d), st = takeState(d);
+  const wk = []; for (let x = weekStart(d), i = 0; i < 7; i++, x = addDays(x, 1)) for (const t of takeaways(x)) wk.push(`<tr><td>${esc(nice(x))}</td><td class="n">£${esc((+t.amount).toFixed(2))}</td><td>${t.collected ? "Collected" : '<span class="missed">Delivered</span>'}</td><td>${esc(t.where || "")}</td></tr>`);
+  return `<h2>Takeaway rule</h2><p>${m.max} a week · max £${m.cap} each · collected in person · on ${m.days.map(x => ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][x]).join(" and ")}</p>
+    <p class="${st.s === "missed" ? "missed" : "done"}"><b>${esc(nice(d))}: ${st.s === "missed" ? "rule broken" : "rule kept"}</b> · ${esc(st.info)}</p>
+    <h2>Log a takeaway on ${esc(nice(d))}</h2>
+    <div class="grid"><label>Amount (£)<input type="number" step="0.01" id="t_amount"></label><label>Where<input type="text" id="t_where"></label>
+    <label>Collected?<select id="t_col"><option value="1">Collected</option><option value="0">Delivered</option></select></label></div>
+    <p><button class="main" id="t_add">Add takeaway</button></p>
+    ${tk.length ? `<p class="small">${tk.map((t, i) => `£${esc((+t.amount).toFixed(2))} ${t.collected ? "collected" : "delivered"} <button class="sm" data-deltake="${i}">Remove</button>`).join(" · ")}</p>` : ""}
+    <h2>This week</h2>${wk.length ? `<table><tr><th>Day</th><th class="n">Amount</th><th>How</th><th>Where</th></tr>${wk.join("")}</table>` : `<p class="muted">None this week.</p>`}`;
+}
+function vStudy() {
+  const d = S.date, list = S.sessions.filter(s => s.date === d).sort((a, b) => a.start - b.start);
+  const days = []; for (let i = 6; i >= 0; i--) { const x = addDays(d, -i); days.push(`<td class="n">${Math.round(S.sessions.filter(s => s.date === x).reduce((t, s) => t + (s.mins || 0), 0))}</td>`); }
+  const hd = []; for (let i = 6; i >= 0; i--) hd.push(`<th class="n">${esc(nice(addDays(d, -i)).split(" ")[0])}</th>`);
+  return `<div class="links"><a href="macro/index.html"><b>Macro sprint</b><span class="small muted">EC3623: shocks, shifts, conditions, constraints</span></a>
+    <a href="info/index.html"><b>Info sprint</b><span class="small muted">EC3613: Lemons Lab, Signal Ladder, Risk Casino, Contract Lab, Screening Shop, Quickfire</span></a>
+    <a href="mock/index.html"><b>Mock exams</b><span class="small muted">Timer and self-marking for full papers</span></a></div>
+    <p class="small muted">Time is logged automatically while a game page is open and you're using it (it stops after 2 minutes idle).</p>
+    <h2>Study minutes, last 7 days</h2><table><tr>${hd.join("")}</tr><tr>${days.join("")}</tr></table>
+    <h2>Sessions on ${esc(nice(d))}</h2>${list.length ? `<table><tr><th>Start</th><th>Page</th><th class="n">Min</th><th>Result</th></tr>` + list.map(s => `<tr><td>${new Date(s.start).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${esc(s.page)}</td><td class="n">${esc(s.mins)}</td><td class="small">${s.mockScore != null ? "Mock " + esc(s.mockScore) + "%" : s.score != null ? "Score " + esc(s.score) + (s.parts ? "/" + esc(s.parts) : "") : ""}</td></tr>`).join("") + `</table>` : `<p class="muted">No sessions logged.</p>`}`;
+}
+function vSettings() {
+  const c = cfg(), t = c.targets, m = c.money;
+  return `<h2>Health targets</h2><div class="grid"><label>Max kcal<input type="number" id="s_kcal" value="${t.kcal}"></label><label>Protein (g)<input type="number" id="s_protein" value="${t.protein}"></label>
+    <label>Fibre (g)<input type="number" id="s_fibre" value="${t.fibre}"></label><label>Steps<input type="number" id="s_steps" value="${t.steps}"></label></div>
+    <h2>Takeaway rule</h2><div class="grid"><label>Per week<input type="number" id="s_max" value="${m.max}"></label><label>Max £ each<input type="number" id="s_cap" value="${m.cap}"></label></div>
+    <h2>Daily repeating items</h2>${c.rules.map((r, i) => `<div class="item"><div class="txt">${esc(r.text)} <span class="small muted">(${esc(r.cat)}${r.auto ? ", automatic" : ""})</span></div><button class="sm" data-delrule="${i}">Remove</button></div>`).join("")}
+    <div class="grid" style="margin-top:8px"><label>New item<input type="text" id="s_rtext" placeholder="e.g. Anki reviews done"></label><label>Category<select id="s_rcat">${CATS.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label></div>
+    <p><button class="main" id="s_save">Save settings</button> <span id="s_msg" class="small"></span></p>
+    <p class="small muted">Claude can read and write this data when you ask in chat. It stays private to you unless you share the artifact.</p>`;
+}
+
+/* ---------- writes ---------- */
+async function setDay(date, fn) {
+  if (!S.db) return toast("Not connected to your saved data.");
+  const base = JSON.parse(JSON.stringify(S.days[date] || {date, extra: [], status: {}}));
+  base.status = base.status || {}; base.extra = base.extra || []; fn(base);
+  S.days[date] = base; render();
+  try { await S.db.doc("days/" + date).set(base); } catch (e) { toast("Couldn't save. Check your connection."); }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { S.tab = b.dataset.tab; location.hash = S.tab; return render(); }
+  if (b.id === "prev") { S.date = addDays(S.date, -1); subDay(); return render(); }
+  if (b.id === "next") { S.date = addDays(S.date, 1); subDay(); return render(); }
+  if (b.id === "todayBtn") { S.date = ds(new Date()); subDay(); return render(); }
+  if (b.dataset.set) { const id = b.dataset.id, s = b.dataset.set;
+    return setDay(S.date, d => { const old = d.status[id] || {}; d.status[id] = {s, reason: s === "missed" ? (old.reason || "") : "", at: Date.now()}; }); }
+  if (b.dataset.reason) { const id = b.dataset.reason, r = ($("r_" + id) || {}).value?.trim() || "";
+    if (!r) return toast("Write a short reason first.");
+    document.activeElement && document.activeElement.blur();
+    return setDay(S.date, d => { const old = d.status[id] || {}; d.status[id] = {s: old.s || "missed", reason: r, at: Date.now()}; }); }
+  if (b.dataset.savehealth) { const date = b.dataset.savehealth, h = {};
+    for (const k of ["weight", "kcal", "protein", "fibre", "steps"]) { const v = num($("h_" + k).value); if (v != null) h[k] = v; }
+    const g = $("h_gym").value; if (g) h.gym = g; h.date = date;
+    if (!S.db) return toast("Not connected to your saved data.");
+    document.activeElement && document.activeElement.blur();
+    S.health[date] = h; render();
+    try { await S.db.doc("health/" + date).set(h); b.textContent = "Saved"; } catch (e) { toast("Couldn't save."); } return; }
+  if (b.id === "t_add") { const a = num($("t_amount").value); if (a == null) return toast("Enter the amount.");
+    const rec = JSON.parse(JSON.stringify(S.money[S.date] || {date: S.date, takeaways: []}));
+    rec.takeaways = rec.takeaways || []; rec.takeaways.push({amount: a, collected: $("t_col").value === "1", where: $("t_where").value.trim(), at: Date.now()});
+    document.activeElement && document.activeElement.blur(); S.money[S.date] = rec; render();
+    try { await S.db.doc("money/" + S.date).set(rec); } catch (e) { toast("Couldn't save."); } return; }
+  if (b.dataset.deltake !== undefined) { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again"; return; }
+    const rec = JSON.parse(JSON.stringify(S.money[S.date])); rec.takeaways.splice(+b.dataset.deltake, 1); S.money[S.date] = rec; render();
+    try { await S.db.doc("money/" + S.date).set(rec); } catch (e) {} return; }
+  if (b.dataset.delrule !== undefined) { const c = JSON.parse(JSON.stringify(cfg())); c.rules.splice(+b.dataset.delrule, 1); return saveCfg(c); }
+  if (b.id === "s_save") { const c = JSON.parse(JSON.stringify(cfg()));
+    for (const k of ["kcal", "protein", "fibre", "steps"]) { const v = num($("s_" + k).value); if (v != null) c.targets[k] = v; }
+    const mx = num($("s_max").value), cp = num($("s_cap").value); if (mx != null) c.money.max = mx; if (cp != null) c.money.cap = cp;
+    const rt = $("s_rtext").value.trim(); if (rt) c.rules.push({id: "r" + Date.now(), cat: $("s_rcat").value, text: rt});
+    document.activeElement && document.activeElement.blur(); return saveCfg(c); }
+});
+async function saveCfg(c) {
+  if (!S.db) return toast("Not connected to your saved data.");
+  S.cfg = c; render();
+  try { await S.db.doc("config/main").set(c); const m = $("s_msg"); if (m) { m.textContent = "Saved."; m.className = "small done"; } } catch (e) { toast("Couldn't save settings."); }
+}
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t && t !== S.tab) { S.tab = t; render(); } });
+
+/* ---------- data ---------- */
+let unsubDay = null;
+function subDay() { /* all days are subscribed below; nothing extra needed */ }
+(async () => {
+  const to = setTimeout(() => { if (!S.db) { $("sync").textContent = "Saved data not available. Open this page in claude.ai while signed in."; S.ready = true; render(); } }, 10000);
+  try {
+    if (!window.claude || !claude.use) throw 0;
+    const db = await claude.use("db");
+    if (!db) throw 0;
+    clearTimeout(to); S.db = db; $("sync").textContent = "Synced · private to you · Claude can read it";
+    const since = addDays(ds(new Date()), -30);
+    db.doc("config/main").onSnapshot(s => { S.cfg = s.exists ? Object.assign({}, DEFAULT, s.data()) : null; S.ready = true; render(); }, () => {});
+    db.collection("days").onSnapshot(q => { const o = {}; q.docs.forEach(d => o[d.id] = d.data()); S.days = o; S.ready = true; render(); }, () => {});
+    db.collection("health").onSnapshot(q => { const o = {}; q.docs.forEach(d => o[d.id] = d.data()); S.health = o; render(); }, () => {});
+    db.collection("money").onSnapshot(q => { const o = {}; q.docs.forEach(d => o[d.id] = d.data()); S.money = o; render(); }, () => {});
+    db.collection("sessions").where("date", ">=", since).onSnapshot(q => { S.sessions = q.docs.map(d => d.data()); render(); }, () => {});
+  } catch (e) {
+    clearTimeout(to); $("sync").textContent = "Saved data not available. Open this page in claude.ai while signed in."; S.ready = true; render();
+  }
+})();
+render();
+</script>
+
+</body>
+</html>

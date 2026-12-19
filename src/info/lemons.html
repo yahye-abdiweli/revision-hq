@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="darkreader-lock"><meta name="color-scheme" content="only light">
+<title>Lemons Lab · EC3613</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:only light}
+body{margin:0;min-height:100vh;-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+.back{display:inline-block;margin-bottom:14px;text-decoration:none;font-weight:600}
+h1{margin:0 0 4px;line-height:1.05}
+.sub{margin:0 0 22px}
+.panel{padding:20px 22px;margin-bottom:16px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+#types{display:grid;gap:6px}
+label{cursor:pointer;display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.modes{display:flex;gap:18px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.go{padding:12px 26px;font-weight:700;font-size:1.05rem}
+#best,#best2{margin:12px 0 0}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hud .pill{padding:6px 14px;font-weight:700}
+#time.low{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+#quit{padding:6px 12px}
+#ptitle{margin:0 0 6px}
+#src{font-size:.85rem;margin:0 0 12px}
+#story{line-height:1.55;margin-bottom:14px}
+.tb{border-collapse:collapse;margin:10px 0}
+.tb th,.tb td{padding:6px 12px;text-align:right}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.pn{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.pq{font-size:1.1rem;line-height:1.5;margin:0 0 12px}
+.ans{display:flex;gap:10px;flex-wrap:wrap}
+.ans input{font:inherit;font-size:1.15rem;padding:10px 12px;width:min(280px,100%)}
+.ans button{padding:10px 20px;font-weight:700}
+.hint{font-size:.8rem;margin:6px 0 0}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:11px 14px;line-height:1.4}
+.opt .k{font-weight:800;min-width:1.2em}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;display:grid;gap:6px;line-height:1.5}
+.fb button{justify-self:start;margin-top:4px;padding:7px 14px;font-weight:700}
+.warn{margin:10px 0 0;font-weight:700}
+.sum{display:grid;gap:8px;justify-items:start;font-size:1.1rem}
+.sum button{padding:10px 18px;font-weight:700}
+#log{list-style:none;padding:0;margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem}
+#log li{padding:3px 8px}
+#final{font-size:2rem;margin:0}
+#miss div{padding:10px 0;line-height:1.5}
+#miss b{display:block}
+.mh{font-weight:700}
+#play,#end{display:none}
+sub,sup{line-height:0}
+
+body{background:#f6f0dc;color:#1c1b19;font-family:Barlow,Arial,sans-serif;font-size:17px;
+ background-image:repeating-linear-gradient(90deg,#f6f0dc 0 38px,#efe6c8 38px 76px)}
+h1{font-family:Bungee,Impact,sans-serif;font-size:clamp(2.4rem,7vw,4rem);color:#d7261e;text-shadow:3px 3px 0 #1c1b19;letter-spacing:.02em}
+.sub{font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.back{color:#1c1b19}
+.panel{background:#fff;border:3px solid #1c1b19;box-shadow:6px 6px 0 #1c1b19}
+.card{position:relative}
+.card:before{content:"";position:absolute;top:-14px;left:24px;width:90px;height:22px;background:repeating-linear-gradient(90deg,#d7261e 0 15px,#ffd43b 15px 30px,#1d6fd8 30px 45px)}
+#ptitle{font-family:Bungee,Impact,sans-serif;font-size:1.35rem}
+#src,.hint{color:#5a554b}
+.go,.ans button,.fb button,.sum button{background:#ffd43b;border:3px solid #1c1b19;color:#1c1b19;box-shadow:3px 3px 0 #1c1b19}
+#quit,#menu{background:#fff;border:2px solid #1c1b19}
+.pill{background:#1c1b19;color:#ffd43b;font-family:Bungee,sans-serif;font-weight:400}
+.opt{background:#fffaf0;border:2px solid #1c1b19;color:#1c1b19}
+.opt:hover:not(:disabled){background:#ffd43b}
+.opt .k{color:#d7261e}
+.opt.ok{background:#bdeccb}.opt.bad{background:#ffc9c4}
+.ans input{border:3px solid #1c1b19;background:#fffaf0}
+.fb{border:3px solid #1c1b19}.fb.good{background:#dff5e5}.fb.nope{background:#ffe3df}
+.pn{background:#d7261e;color:#fff;padding:2px 8px}
+.tb th,.tb td{border:2px solid #1c1b19}.tb th{background:#ffd43b}
+#log li{border:2px solid #1c1b19}#log .good{background:#bdeccb}#log .nope{background:#ffc9c4}
+#miss div{border-top:2px dashed #1c1b19}
+.foot{font-size:.85rem;color:#5a554b}
+</style></head>
+<body><main>
+<a class="back" href="index.html">← All EC3613 games</a>
+<header><h1>LEMONS LAB</h1><p class="sub">Used cars, unravelling and insurance markets · L1 & PS3</p></header>
+<section id="setup" class="panel">
+<fieldset><legend>Mode</legend><div class="modes">
+<label><input type="radio" name="mode" value="practice" checked> Practice (untimed, with a worked answer after every part)</label>
+<label><input type="radio" name="mode" value="sprint"> Sprint (5 minutes, score = correct parts)</label></div></fieldset>
+<fieldset><legend>Problem types</legend><div id="types"></div></fieldset>
+<button class="go" id="start">Start</button>
+<p id="best"></p>
+</section>
+<section id="play">
+<div class="hud"><span class="pill" id="time">–</span><span class="pill">Score <b id="score">0</b></span><button id="quit">End session</button></div>
+<div class="panel card"><h2 id="ptitle"></h2><p id="src"></p><div id="story"></div><div id="area"></div><ul id="log"></ul></div>
+</section>
+<section id="end" class="panel">
+<p id="final"></p><p id="best2"></p>
+<p><button class="go" id="again">Go again (Enter)</button> <button id="menu">Change settings</button></p>
+<div id="miss"></div>
+</section>
+<p class="foot">EC3613 Economics of Information revision. Every answer cites the lecture slides (PDF page numbers) or problem set it comes from. Mock exams are deliberately left out.</p>
+</main>
+<script src="common.js"></script><script src="engine.js"></script><script src="gen-lemons.js"></script>
+<script>Engine.init({id:"lemons", types:LEMONS, sprintSecs:300, autoNext:false});</script>
+<script src="../hq-log.js"></script>
+</body></html>

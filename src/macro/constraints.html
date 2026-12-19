@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="darkreader-lock">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Constraint sprint</title>
+<meta name="claude:search" content="A timed drill, in the style of Zetamac, for memorising the 15 budget and market constraints from an intermediate macroeconomics course. Pick the correct equation, name a constraint from its equation, or recall it on paper against the clock. Plain white page with a large countdown and keyboard shortcuts 1 to 4.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=STIX+Two+Text:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1115);--ink:light-dark(#111,#eceef2);--mut:light-dark(#666,#9aa0aa);--line:light-dark(#ddd,#2a2e36);--acc:light-dark(#1f5fd6,#6ea2ff);--ok:light-dark(#0a8a4a,#3ccf86);--bad:light-dark(#c8282e,#ff6b6b);--card:light-dark(#f6f7f9,#171a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:8px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.eq{font:600 clamp(18px,3.4vw,24px)/1.35 "Cambria Math","STIX Two Math","Times New Roman",serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0}
+.sub{color:var(--mut);margin:6px 0 20px;font-size:15px}
+.bar{display:flex;justify-content:space-between;font-size:18px;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:22px}
+#time.low{color:var(--bad)}
+</style>
+<header><h1>Constraint sprint</h1><span class="sub">EC3623 · 15 constraints · Topics 1 to 5</span></header>
+<p style="margin:12px 0;font-size:16px"><a href="./" style="color:inherit;opacity:.8">← All games</a></p>
+<div class="bar"><span>Seconds left: <span id="time">–</span></span><span>Score: <span id="score">0</span></span></div>
+
+<style>
+#setup fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+legend{font-weight:600;padding:0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer}
+.row input{width:18px;height:18px;accent-color:var(--acc)}
+#start{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%;font-size:18px;margin-top:4px}
+.best{color:var(--mut);font-size:14px;margin-top:10px}
+.note{color:var(--mut);font-size:13px;margin-top:14px}
+</style>
+<section id="setup">
+<fieldset><legend>Mode</legend><div class="row">
+<label><input type="radio" name="mode" id="m-pick" value="pick" checked> Pick the right equation</label>
+<label><input type="radio" name="mode" id="m-name" value="name"> Name the constraint</label>
+<label><input type="radio" name="mode" id="m-recall" value="recall"> Recall on paper</label>
+</div></fieldset>
+<fieldset><legend>Duration</legend><div class="row">
+<label><input type="radio" name="dur" id="d60" value="60"> 60 s</label>
+<label><input type="radio" name="dur" id="d120" value="120" checked> 120 s</label>
+<label><input type="radio" name="dur" id="d300" value="300"> 300 s</label>
+</div></fieldset>
+<fieldset><legend>Topics</legend><div class="row" id="topics"></div></fieldset>
+<button id="start">Start</button>
+<div class="best" id="best"></div>
+<p class="note">⚠ marks constraints shown as images on the slides; the form used is the standard Williamson one. Check those against the page cited. Wrong answers cost nothing but show the right form for a moment.</p>
+</section>
+
+<style>
+#game{display:none}
+.prompt{font-size:15px;color:var(--mut);margin-bottom:6px}
+.q{font-size:clamp(20px,3.6vw,26px);font-weight:600;margin:0 0 4px}
+.src{font-size:14px;color:var(--mut);margin-bottom:18px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;display:flex;gap:12px;align-items:center;padding:12px 14px}
+.k{flex:none;width:28px;height:28px;border-radius:7px;border:1px solid var(--line);display:grid;place-items:center;font:600 14px Inter,sans-serif;color:var(--mut)}
+.opts button.ok{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.opts button.bad{border-color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.reveal{border:1px dashed var(--line);border-radius:12px;padding:18px;min-height:90px;display:grid;place-items:center;text-align:center}
+.self{display:flex;gap:10px;margin-top:12px}
+.self button{flex:1}
+#yes{border-color:var(--ok)}#no{border-color:var(--bad)}
+.keys{color:var(--mut);font-size:13px;margin-top:14px}
+</style>
+<section id="game">
+<div class="prompt" id="prompt"></div>
+<p class="q" id="q"></p>
+<div class="src" id="src"></div>
+<div id="area"></div>
+<div class="keys" id="keys"></div>
+</section>
+
+<style>
+#end{display:none}
+#end h2{font-size:32px;margin:0 0 6px}
+.miss{margin-top:18px;border-top:1px solid var(--line)}
+.miss div{padding:12px 0;border-bottom:1px solid var(--line)}
+.miss b{display:block;font-size:15px}
+.again{display:flex;gap:10px;margin-top:18px}
+.again button{flex:1}
+</style>
+<section id="end">
+<h2 id="final"></h2>
+<div class="best" id="best2"></div>
+<div class="miss" id="miss"></div>
+<div class="again"><button id="again">Again (Enter)</button><button id="menu">Change settings</button></div>
+</section>
+<style>
+:root,:root[data-theme]{color-scheme:dark;--bg:#24432f;--ink:#f3f0e6;--mut:#c9d3c4;--line:rgba(243,240,230,.45);--acc:#ffd54a;--ok:#a8f0a0;--bad:#ff9d8a;--card:rgba(255,255,255,.05)}
+body{font-family:"Patrick Hand",cursive;font-size:20px;background:#5a3b22;padding:12px}
+main{background:#24432f;border:10px solid #7a5230;border-radius:6px;box-shadow:inset 0 0 60px rgba(0,0,0,.35);min-height:calc(100vh - 24px)}
+h1{font:400 clamp(40px,8vw,62px)/1 "Patrick Hand",cursive;color:#fff}
+h1::after{content:"";display:block;height:3px;width:70%;background:#ffd54a;opacity:.85;margin-top:6px;border-radius:2px;transform:rotate(-1deg)}
+.sub{font-size:18px}
+.bar{font-size:22px;border-bottom:2px dashed var(--line)}
+#setup fieldset{border:2px dashed var(--line);border-radius:14px}
+.row label,button{border:2px solid var(--line);border-radius:14px;background:transparent;font-size:19px}
+.row input{accent-color:#ffd54a}
+#start{background:#ffd54a;color:#24432f;border-color:#ffd54a;font-size:24px}
+.q{font-size:clamp(24px,4vw,30px)}
+.eq{font-family:"STIX Two Text",serif;color:#fff}
+.k{border:2px solid #ffd54a;color:#ffd54a;border-radius:50%;font-family:"Patrick Hand",cursive;font-size:17px}
+.opts button:hover{background:rgba(255,213,74,.1)}
+.reveal{border:2px dashed var(--line)}
+</style>
+</main>
+
+<script>
+{
+const C=[
+{id:1,t:1,name:"Time constraint",src:"T1 p.9",warn:1,eq:"l + Nˢ = h",alts:[],wrong:["l − Nˢ = h","l + h = Nˢ","Nˢ = l + h"]},
+{id:2,t:1,name:"Consumer budget constraint (one period)",src:"T1 pp.10–12",eq:"C = w(h − l) + π − T",alts:["C + wl = wh + π − T"],wrong:["C = w(h + l) + π − T","C = w(h − l) + π + T","C = wl + π − T"]},
+{id:3,t:2,name:"Government budget constraint (one period)",src:"T2 p.6",eq:"G = T",alts:[],wrong:["G = T + B","G + T = 0","G = T − π"]},
+{id:4,t:3,name:"Consumer current-period budget constraint",src:"T3 p.5",eq:"c + s = y − t",alts:[],wrong:["c − s = y − t","c + s = y + t","c = y − t + s"]},
+{id:5,t:3,name:"Consumer future-period budget constraint",src:"T3 p.6",warn:1,eq:"c′ = y′ − t′ + (1 + r)s",alts:[],wrong:["c′ = y′ − t′ + s","c′ = y′ − t′ − (1 + r)s","c′ = y′ + t′ + (1 + r)s"]},
+{id:6,t:3,name:"Consumer lifetime budget constraint",src:"T3 pp.9–12",warn:1,eq:"c + c′/(1 + r) = y − t + (y′ − t′)/(1 + r)",alts:["c + c′/(1 + r) = we","c′ = −(1 + r)c + we(1 + r)"],wrong:["c + c′(1 + r) = y − t + (y′ − t′)(1 + r)","c + c′/(1 + r) = y − t + y′ − t′","c + c′ = y − t + (y′ − t′)/(1 + r)"]},
+{id:7,t:3,name:"Government current-period budget constraint",src:"T3 p.35",eq:"G = T + B",alts:[],wrong:["G + B = T","G = T − B","G = T + (1 + r)B"]},
+{id:8,t:3,name:"Government future-period budget constraint",src:"T3 p.36",warn:1,eq:"G′ + (1 + r)B = T′",alts:[],wrong:["G′ = T′ + (1 + r)B","G′ + B = T′","G′ − (1 + r)B = T′"]},
+{id:9,t:3,name:"Government present-value budget constraint",src:"T3 p.37; T5 p.41",eq:"G + G′/(1 + r) = T + T′/(1 + r)",alts:[],wrong:["G + G′(1 + r) = T + T′(1 + r)","G + G′ = T + T′","G − G′/(1 + r) = T − T′/(1 + r)"]},
+{id:10,t:3,name:"Credit market equilibrium",src:"T3 pp.39–40",eq:"Sᵖ = B",alts:[],wrong:["Sᵖ = −B","Sᵖ + B = G","Sᵖ = B + T"]},
+{id:11,t:4,name:"Lifetime budget constraint with collateral",src:"T4 p.24",eq:"c + c′/(1 + r) = y − t + (y′ − t′ + pH)/(1 + r)",alts:[],wrong:["c + c′/(1 + r) = y − t + pH + (y′ − t′)/(1 + r)","c + c′/(1 + r) = y − t + (y′ − t′ − pH)/(1 + r)","c + c′/(1 + r) = y − t + (y′ − t′)/(1 + r) + pH(1 + r)"]},
+{id:12,t:4,name:"Collateral constraint",src:"T4 p.24",eq:"−s(1 + r) ≤ pH",alts:["c ≤ y − t + pH/(1 + r)"],wrong:["s(1 + r) ≤ pH","−s(1 + r) ≥ pH","−s ≤ pH(1 + r)"]},
+{id:13,t:5,name:"RIM consumer current-period budget constraint",src:"T5 p.7",eq:"C + Sᵖ = w(h − l) + π − T",alts:[],wrong:["C − Sᵖ = w(h − l) + π − T","C + Sᵖ = w(h + l) + π − T","C + Sᵖ = wh + π − T"]},
+{id:14,t:5,name:"RIM consumer future-period budget constraint",src:"T5 p.7",eq:"C′ = w′(h − l′) + π′ − T′ + (1 + r)Sᵖ",alts:[],wrong:["C′ = w′(h − l′) + π′ − T′ + Sᵖ","C′ = w′(h − l′) + π′ − T′ − (1 + r)Sᵖ","C′ = w′(h − l′) + π′ + T′ + (1 + r)Sᵖ"]},
+{id:15,t:5,name:"RIM consumer lifetime budget constraint",src:"T5 p.8",eq:"C + C′/(1 + r) = w(h − l) + π − T + [w′(h − l′) + π′ − T′]/(1 + r)",alts:[],wrong:["C + C′(1 + r) = w(h − l) + π − T + [w′(h − l′) + π′ − T′](1 + r)","C + C′/(1 + r) = w(h − l) − T + [w′(h − l′) − T′]/(1 + r)","C + C′ = w(h − l) + π − T + [w′(h − l′) + π′ − T′]/(1 + r)"]}
+];
+const TN={1:"T1 Consumer & firm",2:"T2 One-period",3:"T3 Two-period",4:"T4 Credit frictions",5:"T5 RIM"};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+$("topics").innerHTML=[1,2,3,4,5].map(t=>`<label><input type="checkbox" id="t${t}" value="${t}" checked> ${TN[t]}</label>`).join("");
+
+let st={},timer=null,lock=false,cur=null,bag=[];
+const val=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const topics=()=>[1,2,3,4,5].filter(t=>$("t"+t).checked);
+const key=()=>`cs-best-${val("mode")}-${val("dur")}`;
+const showBest=()=>{const b=store.get(key());$("best").textContent=b?`Best for this mode and duration: ${b}`:"No best score yet for this mode and duration."};
+document.querySelectorAll("#setup input").forEach(e=>e.addEventListener("change",showBest));
+showBest();
+
+const next=()=>{const pool=C.filter(c=>st.topics.includes(c.t));if(!bag.length)bag=shuf(pool);let c=bag.pop();if(cur&&c.id===cur.id&&pool.length>1){bag.unshift(c);c=bag.pop()}return c};
+
+function draw(){
+  cur=next();lock=false;const w=cur.warn?" ⚠":"";
+  if(st.mode==="pick"){
+    $("prompt").textContent="Which equation is correct?";
+    $("q").textContent=cur.name;$("src").textContent=cur.src+w;
+    const opts=shuf([{s:cur.eq,ok:1},...cur.wrong.map(s=>({s,ok:0}))]);cur.opts=opts;
+    $("area").innerHTML=`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span><span class="eq">${esc(o.s)}</span></button>`).join("")}</div>`;
+    $("keys").textContent="Press 1–4 or tap.";
+  }else if(st.mode==="name"){
+    const forms=[cur.eq,...cur.alts];const shown=forms[Math.floor(Math.random()*forms.length)];
+    $("prompt").textContent="Which constraint is this?";
+    $("q").innerHTML=`<span class="eq">${esc(shown)}</span>`;$("src").textContent="";
+    const pool=C.filter(c=>c.id!==cur.id);const others=shuf(pool.filter(c=>c.t===cur.t)).concat(shuf(pool.filter(c=>c.t!==cur.t))).slice(0,3);
+    const opts=shuf([{s:cur.name+" ("+cur.src+")",ok:1},...others.map(o=>({s:o.name+" ("+o.src+")",ok:0}))]);cur.opts=opts;
+    $("area").innerHTML=`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}"><span class="k">${i+1}</span><span>${esc(o.s)}</span></button>`).join("")}</div>`;
+    $("keys").textContent="Press 1–4 or tap.";
+  }else{
+    $("prompt").textContent="Write it on paper, then reveal.";
+    $("q").textContent=cur.name;$("src").textContent=cur.src+w;
+    $("area").innerHTML=`<div class="reveal" id="rv"><button id="show">Reveal (Space)</button></div>`;
+    $("keys").textContent="Space to reveal, then Y if right, N if wrong.";
+  }
+}
+function answer(i){
+  if(lock||!cur.opts)return;lock=true;const o=cur.opts[i];const btns=document.querySelectorAll(".opts button");
+  if(o.ok){st.score++;btns[i].classList.add("ok");$("score").textContent=st.score;setTimeout(draw,180)}
+  else{btns[i].classList.add("bad");btns[cur.opts.findIndex(x=>x.ok)].classList.add("ok");st.miss.push(cur);setTimeout(draw,1100)}
+}
+function reveal(){
+  if(lock||st.mode!=="recall"||!$("show"))return;
+  const extra=cur.alts.length?`<div style="color:var(--mut);font-size:14px;margin-top:6px">Also written: ${cur.alts.map(esc).join(" · ")}</div>`:"";
+  $("rv").innerHTML=`<div><div class="eq">${esc(cur.eq)}</div>${extra}<div class="self"><button id="yes">Right (Y)</button><button id="no">Wrong (N)</button></div></div>`;
+}
+function self(ok){if(lock||!$("yes"))return;lock=true;if(ok){st.score++;$("score").textContent=st.score}else st.miss.push(cur);setTimeout(draw,120)}
+
+function start(){
+  const tp=topics();if(!tp.length){$("best").textContent="Pick at least one topic.";return}
+  st={mode:val("mode"),dur:+val("dur"),topics:tp,score:0,miss:[],left:+val("dur")};bag=[];cur=null;
+  $("setup").style.display="none";$("end").style.display="none";$("game").style.display="block";
+  $("score").textContent=0;tick();clearInterval(timer);timer=setInterval(tick,1000);draw();
+}
+function tick(){
+  $("time").textContent=st.left;$("time").classList.toggle("low",st.left<=10);
+  if(st.left<=0)return finish();st.left--;
+}
+function finish(){
+  clearInterval(timer);timer=null;$("game").style.display="none";$("end").style.display="block";
+  $("final").textContent=`Score: ${st.score}`;window.hqNote&&hqNote({score:st.score,missed:st.miss.length,mode:String(st.drill||st.mode||""),secs:st.dur});
+  const k=`cs-best-${st.mode}-${st.dur}`;const b=store.get(k)||0;
+  if(st.score>b){store.set(k,st.score);$("best2").textContent=`New best for this mode and duration (previous ${b}).`}else $("best2").textContent=`Best for this mode and duration: ${b}`;
+  const seen={};const m=st.miss.filter(c=>!seen[c.id]&&(seen[c.id]=1));
+  $("miss").innerHTML=m.length?`<p style="margin:14px 0 4px;font-weight:600">Got wrong (${m.length}). Write these out once more:</p>`+m.map(c=>`<div><b>${esc(c.name)} · ${esc(c.src)}${c.warn?" ⚠":""}</b><span class="eq">${esc(c.eq)}</span></div>`).join(""):`<p style="margin-top:14px">No mistakes.</p>`;
+  $("time").textContent="–";$("time").classList.remove("low");
+}
+
+$("start").addEventListener("click",start);
+$("again").addEventListener("click",start);
+$("menu").addEventListener("click",()=>{$("end").style.display="none";$("setup").style.display="block";showBest()});
+$("area").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.i!==undefined)answer(+b.dataset.i);else if(b.id==="show")reveal();else if(b.id==="yes")self(true);else if(b.id==="no")self(false)});
+addEventListener("keydown",e=>{
+  if(timer){
+    if(st.mode==="recall"){if(e.key===" "){e.preventDefault();reveal()}else if(/^[yY]$/.test(e.key))self(true);else if(/^[nN]$/.test(e.key))self(false)}
+    else if(/^[1-4]$/.test(e.key))answer(+e.key-1);
+  }else if(e.key==="Enter"&&$("end").style.display==="block")start();
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script src="../hq-log.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="darkreader-lock"><meta name="color-scheme" content="only light">
+<title>Contract Lab · EC3613</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=IBM+Plex+Serif:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:only light}
+body{margin:0;min-height:100vh;-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+.back{display:inline-block;margin-bottom:14px;text-decoration:none;font-weight:600}
+h1{margin:0 0 4px;line-height:1.05}
+.sub{margin:0 0 22px}
+.panel{padding:20px 22px;margin-bottom:16px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+#types{display:grid;gap:6px}
+label{cursor:pointer;display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.modes{display:flex;gap:18px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.go{padding:12px 26px;font-weight:700;font-size:1.05rem}
+#best,#best2{margin:12px 0 0}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hud .pill{padding:6px 14px;font-weight:700}
+#time.low{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+#quit{padding:6px 12px}
+#ptitle{margin:0 0 6px}
+#src{font-size:.85rem;margin:0 0 12px}
+#story{line-height:1.55;margin-bottom:14px}
+.tb{border-collapse:collapse;margin:10px 0}
+.tb th,.tb td{padding:6px 12px;text-align:right}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.pn{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.pq{font-size:1.1rem;line-height:1.5;margin:0 0 12px}
+.ans{display:flex;gap:10px;flex-wrap:wrap}
+.ans input{font:inherit;font-size:1.15rem;padding:10px 12px;width:min(280px,100%)}
+.ans button{padding:10px 20px;font-weight:700}
+.hint{font-size:.8rem;margin:6px 0 0}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:11px 14px;line-height:1.4}
+.opt .k{font-weight:800;min-width:1.2em}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;display:grid;gap:6px;line-height:1.5}
+.fb button{justify-self:start;margin-top:4px;padding:7px 14px;font-weight:700}
+.warn{margin:10px 0 0;font-weight:700}
+.sum{display:grid;gap:8px;justify-items:start;font-size:1.1rem}
+.sum button{padding:10px 18px;font-weight:700}
+#log{list-style:none;padding:0;margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem}
+#log li{padding:3px 8px}
+#final{font-size:2rem;margin:0}
+#miss div{padding:10px 0;line-height:1.5}
+#miss b{display:block}
+.mh{font-weight:700}
+#play,#end{display:none}
+sub,sup{line-height:0}
+
+body{background:#e9e4d8;color:#22201c;font-family:'IBM Plex Serif',Georgia,serif;font-size:17px}
+h1{font-family:'Courier Prime',monospace;font-size:clamp(2.2rem,6vw,3.6rem);letter-spacing:.12em;border:4px solid #b3261e;color:#b3261e;display:inline-block;padding:4px 14px;transform:rotate(-1.5deg)}
+.sub{font-family:'Courier Prime',monospace;margin-top:10px}
+.back{color:#22201c;font-family:'Courier Prime',monospace}
+.panel{background:#fdfbf5;border:1px solid #cfc6b0;box-shadow:0 1px 0 #cfc6b0,0 6px 14px rgba(0,0,0,.08);
+ background-image:repeating-linear-gradient(#fdfbf5 0 29px,#e8eef6 29px 30px)}
+#ptitle{font-family:'Courier Prime',monospace;font-size:1.35rem;text-transform:uppercase;letter-spacing:.06em}
+#src,.hint{color:#6b6556;font-family:'Courier Prime',monospace}
+.go,.ans button,.fb button,.sum button{background:#22201c;color:#fdfbf5;border:0;font-family:'Courier Prime',monospace;letter-spacing:.06em}
+#quit,#menu{background:transparent;border:2px solid #22201c;font-family:'Courier Prime',monospace}
+.pill{font-family:'Courier Prime',monospace;border:2px solid #b3261e;color:#b3261e;background:#fdfbf5}
+.opt{background:#fff;border:1px solid #9d9583;color:#22201c}
+.opt:hover:not(:disabled){background:#f4efe2}
+.opt .k{font-family:'Courier Prime',monospace;color:#b3261e}
+.opt.ok{background:#e1efdf;border-color:#2f6b37}.opt.bad{background:#f6dcd9;border-color:#b3261e}
+.ans input{font-family:'Courier Prime',monospace;border:0;border-bottom:2px solid #22201c;background:transparent}
+.fb{background:#fff;border:1px dashed #22201c}.fb.good b{color:#2f6b37}.fb.nope b{color:#b3261e}
+.pn{font-family:'Courier Prime',monospace;color:#b3261e}
+.tb{background:#fff}.tb th,.tb td{border:1px solid #9d9583;font-family:'Courier Prime',monospace}
+#log li{font-family:'Courier Prime',monospace;border:1px solid #22201c}#log .good{background:#e1efdf}#log .nope{background:#f6dcd9}
+#miss div{border-top:1px dashed #9d9583}
+.foot{font-size:.85rem;color:#6b6556}
+</style></head>
+<body><main>
+<a class="back" href="index.html">← All EC3613 games</a>
+<header><h1>CONTRACT LAB</h1><p class="sub">First best, moral hazard, limited liability and incentive schemes · L2, L4–L7, PS5, PS7, PS8</p></header>
+<section id="setup" class="panel">
+<fieldset><legend>Mode</legend><div class="modes">
+<label><input type="radio" name="mode" value="practice" checked> Practice (untimed, with a worked answer after every part)</label>
+<label><input type="radio" name="mode" value="sprint"> Sprint (5 minutes, score = correct parts)</label></div></fieldset>
+<fieldset><legend>Problem types</legend><div id="types"></div></fieldset>
+<button class="go" id="start">Start</button>
+<p id="best"></p>
+</section>
+<section id="play">
+<div class="hud"><span class="pill" id="time">–</span><span class="pill">Score <b id="score">0</b></span><button id="quit">End session</button></div>
+<div class="panel card"><h2 id="ptitle"></h2><p id="src"></p><div id="story"></div><div id="area"></div><ul id="log"></ul></div>
+</section>
+<section id="end" class="panel">
+<p id="final"></p><p id="best2"></p>
+<p><button class="go" id="again">Go again (Enter)</button> <button id="menu">Change settings</button></p>
+<div id="miss"></div>
+</section>
+<p class="foot">EC3613 Economics of Information revision. Every answer cites the lecture slides (PDF page numbers) or problem set it comes from. Mock exams are deliberately left out.</p>
+</main>
+<script src="common.js"></script><script src="engine.js"></script><script src="gen-contract.js"></script>
+<script>Engine.init({id:"contract", types:CONTRACT, sprintSecs:300, autoNext:false});</script>
+<script src="../hq-log.js"></script>
+</body></html>

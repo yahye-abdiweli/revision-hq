@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="darkreader-lock"><meta name="color-scheme" content="only light">
+<title>Screening Shop · EC3613</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:only light}
+body{margin:0;min-height:100vh;-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+.back{display:inline-block;margin-bottom:14px;text-decoration:none;font-weight:600}
+h1{margin:0 0 4px;line-height:1.05}
+.sub{margin:0 0 22px}
+.panel{padding:20px 22px;margin-bottom:16px}
+fieldset{border:0;margin:0 0 14px;padding:0}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+#types{display:grid;gap:6px}
+label{cursor:pointer;display:flex;gap:8px;align-items:flex-start;line-height:1.35}
+.modes{display:flex;gap:18px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.go{padding:12px 26px;font-weight:700;font-size:1.05rem}
+#best,#best2{margin:12px 0 0}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.hud .pill{padding:6px 14px;font-weight:700}
+#time.low{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+#quit{padding:6px 12px}
+#ptitle{margin:0 0 6px}
+#src{font-size:.85rem;margin:0 0 12px}
+#story{line-height:1.55;margin-bottom:14px}
+.tb{border-collapse:collapse;margin:10px 0}
+.tb th,.tb td{padding:6px 12px;text-align:right}
+.tb th:first-child,.tb td:first-child{text-align:left}
+.pn{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.pq{font-size:1.1rem;line-height:1.5;margin:0 0 12px}
+.ans{display:flex;gap:10px;flex-wrap:wrap}
+.ans input{font:inherit;font-size:1.15rem;padding:10px 12px;width:min(280px,100%)}
+.ans button{padding:10px 20px;font-weight:700}
+.hint{font-size:.8rem;margin:6px 0 0}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:11px 14px;line-height:1.4}
+.opt .k{font-weight:800;min-width:1.2em}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:12px 14px;display:grid;gap:6px;line-height:1.5}
+.fb button{justify-self:start;margin-top:4px;padding:7px 14px;font-weight:700}
+.warn{margin:10px 0 0;font-weight:700}
+.sum{display:grid;gap:8px;justify-items:start;font-size:1.1rem}
+.sum button{padding:10px 18px;font-weight:700}
+#log{list-style:none;padding:0;margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem}
+#log li{padding:3px 8px}
+#final{font-size:2rem;margin:0}
+#miss div{padding:10px 0;line-height:1.5}
+#miss b{display:block}
+.mh{font-weight:700}
+#play,#end{display:none}
+sub,sup{line-height:0}
+
+body{background:#efe4d0;color:#2b1a1f;font-family:Lora,Georgia,serif;font-size:17px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(2.6rem,7vw,4.2rem);color:#5b1a2b;font-style:italic}
+.sub{color:#6e4b3c}
+.back{color:#5b1a2b}
+.panel{background:#fbf6ec;border:2px solid #5b1a2b;outline:6px solid #fbf6ec;outline-offset:-12px;box-shadow:inset 0 0 0 8px #fbf6ec,inset 0 0 0 9px #b08d57}
+.panel{padding:28px 30px}
+#ptitle{font-family:Fraunces,serif;font-size:1.6rem;color:#5b1a2b}
+#src,.hint{color:#7a6152;font-style:italic}
+.go,.ans button,.fb button,.sum button{background:#5b1a2b;color:#f6e7c8;border:0;border-radius:3px}
+#quit,#menu{background:transparent;border:1px solid #5b1a2b;color:#5b1a2b}
+.pill{background:#5b1a2b;color:#f6e7c8;border-radius:3px}
+.opt{background:#fff;border:1px solid #b08d57;color:#2b1a1f;border-radius:3px}
+.opt:hover:not(:disabled){background:#f6ead2}
+.opt .k{color:#5b1a2b;font-family:Fraunces,serif}
+.opt.ok{background:#e3eedb;border-color:#3d6b2f}.opt.bad{background:#f4d9dc;border-color:#8c1d2f}
+.ans input{border:1px solid #5b1a2b;background:#fff}
+.fb{background:#f6ead2;border-top:2px solid #b08d57}.fb.good b{color:#3d6b2f}.fb.nope b{color:#8c1d2f}
+.pn{color:#8a6a35}
+.tb th,.tb td{border-bottom:1px solid #b08d57}
+#log li{border:1px solid #b08d57}#log .good{background:#e3eedb}#log .nope{background:#f4d9dc}
+#miss div{border-top:1px solid #b08d57}
+.foot{font-size:.85rem;color:#7a6152}
+</style></head>
+<body><main>
+<a class="back" href="index.html">← All EC3613 games</a>
+<header><h1>Screening Shop</h1><p class="sub">The wine monopolist: experts, novices, information rent and quality choice · L9</p></header>
+<section id="setup" class="panel">
+<fieldset><legend>Mode</legend><div class="modes">
+<label><input type="radio" name="mode" value="practice" checked> Practice (untimed, with a worked answer after every part)</label>
+<label><input type="radio" name="mode" value="sprint"> Sprint (5 minutes, score = correct parts)</label></div></fieldset>
+<fieldset><legend>Problem types</legend><div id="types"></div></fieldset>
+<button class="go" id="start">Start</button>
+<p id="best"></p>
+</section>
+<section id="play">
+<div class="hud"><span class="pill" id="time">–</span><span class="pill">Score <b id="score">0</b></span><button id="quit">End session</button></div>
+<div class="panel card"><h2 id="ptitle"></h2><p id="src"></p><div id="story"></div><div id="area"></div><ul id="log"></ul></div>
+</section>
+<section id="end" class="panel">
+<p id="final"></p><p id="best2"></p>
+<p><button class="go" id="again">Go again (Enter)</button> <button id="menu">Change settings</button></p>
+<div id="miss"></div>
+</section>
+<p class="foot">EC3613 Economics of Information revision. Every answer cites the lecture slides (PDF page numbers) or problem set it comes from. Mock exams are deliberately left out.</p>
+</main>
+<script src="common.js"></script><script src="engine.js"></script><script src="gen-screen.js"></script>
+<script>Engine.init({id:"screen", types:SCREEN, sprintSecs:300, autoNext:false});</script>
+<script src="../hq-log.js"></script>
+</body></html>
