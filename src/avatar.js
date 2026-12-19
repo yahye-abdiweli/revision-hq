@@ -96,5 +96,48 @@ const Avatar = (() => {
     u.blink -= dt; if (u.blink <= 0) { u.lid.visible = true; if (u.blink < -.11) { u.lid.visible = false; u.blink = 2 + Math.random() * 3.5; } }
     if (u.kneeL && !u.seated) { u.kneeL.rotation.x = Math.max(0, u.legL.rotation.x) * 1.2 + (moving ? .1 : 0); u.kneeR.rotation.x = Math.max(0, u.legR.rotation.x) * 1.2 + (moving ? .1 : 0); }
     if (u.elbowL && !u.posed) { u.elbowL.rotation.x = -.22 - Math.max(0, -u.armL.rotation.x) * .7; u.elbowR.rotation.x = -.22 - Math.max(0, -u.armR.rotation.x) * .7; } }
-  return {make, animate, rbox};
+
+  /* ---------- realistic soldier (same pivots as make(): legL/legR/armL/armR, knees, elbows) ---------- */
+  const camoCache = {};
+  function camoTex(base, spots) { const k = base + spots.join(); if (camoCache[k]) return camoCache[k]; const cv = document.createElement("canvas"); cv.width = cv.height = 256; const g = cv.getContext("2d"); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    let sd = 7; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280; for (const c of spots) for (let i = 0; i < 26; i++) { g.fillStyle = c; g.beginPath(); const x = r() * 256, y = r() * 256; for (let k2 = 0; k2 < 7; k2++) { const a = k2 / 7 * 6.283, rr = 8 + r() * 18; g.lineTo(x + Math.cos(a) * rr * 1.4, y + Math.sin(a) * rr); } g.fill(); }
+    for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${r() * .06})`; g.fillRect(r() * 256, r() * 256, 2, 2); }
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (camoCache[k] = t); }
+  function soldier(opt) {
+    opt = opt || {}; const team = opt.team || "blue", tc = team === "blue" ? 0x2f7dff : 0xe0352b;
+    const g = new THREE.Group(), camo = new THREE.MeshStandardMaterial({map: camoTex("#a8916a", ["#7d6a48", "#5a5236", "#c8b48a"]), roughness: .95}), camoD = new THREE.MeshStandardMaterial({map: camoTex("#8f7b58", ["#6b5a3c", "#4d462e", "#b09a72"]), roughness: .95});
+    const vest = mat(opt.vest || 0x6b6548, {roughness: .85}), vestD = mat(shade(opt.vest || 0x6b6548, .75), {roughness: .85}), boot = mat(0x3a3226, {roughness: .7}), glove = mat(0x2a2620, {roughness: .8}), skin = mat(opt.skin || 0x9c6b4a, {roughness: .6});
+    const helm = mat(opt.helm || 0x6f6a4e, {roughness: .75}), black = mat(0x16171a, {roughness: .5, metalness: .3}), teamM = mat(tc, {roughness: .5, emissive: tc, emissiveIntensity: .25});
+    const part = (geom, m, x, y, z, parent) => { const o = new THREE.Mesh(geom, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.part = true; (parent || g).add(o); return o; };
+    const pivot = (x, y, z, parent) => { const p = new THREE.Group(); p.position.set(x, y, z || 0); (parent || g).add(p); return p; };
+    // legs with knee pads and boots
+    const legs = [-1, 1].map(s => { const hip = pivot(s * .085, .64, 0); part(rbox(.135, .33, .15, .05), camo, 0, -.16, 0, hip); part(rbox(.05, .1, .1, .02), vestD, s * .07, -.17, 0, hip);
+      const knee = pivot(0, -.33, 0, hip); part(rbox(.115, .27, .125, .045), camo, 0, -.13, 0, knee); part(rbox(.11, .09, .05, .03), black, 0, -.02, .065, knee);
+      part(rbox(.13, .1, .23, .04), boot, 0, -.27, .035, knee); part(rbox(.135, .03, .24, .012), mat(0x1c1a16), 0, -.315, .035, knee); return [hip, knee]; });
+    // pelvis, belt with pouches, torso, plate carrier with mag pouches, radio, hydration pack
+    part(rbox(.29, .13, .18, .05), camo, 0, .69, 0); part(rbox(.31, .05, .2, .02), vestD, 0, .76, 0); for (const x of [-.12, .12]) part(rbox(.06, .07, .05, .02), vestD, x, .74, .1);
+    part(rbox(.33, .36, .2, .07), camoD, 0, .95, 0);
+    part(rbox(.36, .3, .25, .05), vest, 0, .96, 0); for (const x of [-.09, 0, .09]) part(rbox(.075, .1, .05, .015), vestD, x, .88, .14); part(rbox(.26, .06, .03, .01), vestD, 0, 1.04, .135);
+    part(rbox(.06, .12, .05, .015), black, -.17, .95, .06); part(new THREE.CylinderGeometry(.006, .006, .16, 4), black, -.17, 1.08, .06);
+    part(rbox(.22, .26, .07, .03), vestD, 0, .98, -.16); for (const s of [-1, 1]) part(rbox(.06, .04, .26, .015), vest, s * .12, 1.1, 0);
+    const flag = part(rbox(.06, .04, .005, .003), teamM, .13, 1.03, .127);
+    // arms: sleeves, team armband, gloves
+    const arms = [-1, 1].map(s => { const sh = pivot(s * .21, 1.07, 0); part(rbox(.12, .12, .13, .05), camoD, 0, -.02, 0, sh); part(rbox(.095, .26, .1, .04), camoD, 0, -.13, 0, sh); part(rbox(.1, .04, .105, .015), teamM, 0, -.08, 0, sh);
+      const el = pivot(0, -.26, 0, sh); part(rbox(.085, .22, .09, .035), camoD, 0, -.1, 0, el); part(rbox(.09, .09, .095, .035), glove, 0, -.25, .005, el); return [sh, el]; });
+    // neck, head with balaclava or face, helmet with NVG mount, goggles, headset
+    part(new THREE.CylinderGeometry(.05, .055, .07, 10), skin, 0, 1.15, 0);
+    const head = pivot(0, 1.18, 0); part(rbox(.165, .2, .185, .07, 4), opt.mask ? mat(0x2a2a26, {roughness: .95}) : skin, 0, .1, 0, head);
+    if (!opt.mask) { const fc = document.createElement("canvas"); fc.width = fc.height = 128; const fg = fc.getContext("2d"); fg.fillStyle = "rgba(0,0,0,0)"; fg.fillRect(0, 0, 128, 128); fg.fillStyle = "#f2efe8"; for (const s2 of [-1, 1]) { fg.beginPath(); fg.ellipse(64 + s2 * 22, 58, 9, 5, 0, 0, 7); fg.fill(); fg.fillStyle = "#3a2618"; fg.beginPath(); fg.arc(64 + s2 * 22, 58, 4, 0, 7); fg.fill(); fg.fillStyle = "#f2efe8"; }
+      fg.strokeStyle = "#2a1c12"; fg.lineWidth = 5; for (const s2 of [-1, 1]) { fg.beginPath(); fg.moveTo(64 + s2 * 12, 44); fg.lineTo(64 + s2 * 32, 42); fg.stroke(); } fg.strokeStyle = "rgba(60,30,20,.7)"; fg.lineWidth = 4; fg.beginPath(); fg.moveTo(52, 96); fg.lineTo(76, 96); fg.stroke(); fg.fillStyle = "rgba(0,0,0,.15)"; fg.fillRect(58, 64, 12, 18);
+      const ft = new THREE.CanvasTexture(fc); ft.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(.15, .15), new THREE.MeshStandardMaterial({map: ft, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: .6})); face.position.set(0, .1, .094); head.add(face); }
+    else { part(rbox(.12, .035, .02, .01), mat(0x0b0c0e, {roughness: .2, metalness: .5}), 0, .12, .093, head); }
+    const hm = new THREE.Mesh(new THREE.SphereGeometry(.122, 18, 10, 0, Math.PI * 2, 0, Math.PI / 1.9), helm); hm.scale.set(1, .95, 1.08); hm.position.set(0, .14, -.005); hm.castShadow = true; hm.userData.part = true; head.add(hm);
+    part(rbox(.25, .014, .02, .006), teamM, 0, .15, -.005, head).scale.set(1, 1, 12); // helmet band
+    part(rbox(.05, .05, .03, .01), black, 0, .22, .11, head); for (const s of [-1, 1]) { part(rbox(.02, .03, .14, .008), black, s * .118, .16, 0, head); part(rbox(.03, .07, .06, .015), mat(0x2b2d25, {roughness: .6}), s * .1, .08, 0, head); }
+    part(rbox(.15, .045, .03, .015), mat(0x22241e, {roughness: .4}), 0, .23, .085, head); // goggles on helmet
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(.01, .01), skin); lid.visible = false; head.add(lid);
+    g.userData = {legL: legs[0][0], legR: legs[1][0], kneeL: legs[0][1], kneeR: legs[1][1], armL: arms[0][0], armR: arms[1][0], elbowL: arms[0][1], elbowR: arms[1][1], head, lid, ph: 0, blink: 99, modern: true, handY: -.25, gunPos: [.06, 1.0, .14], soldier: true};
+    return g;
+  }
+  return {make, soldier, camoTex, animate, rbox};
 })();
