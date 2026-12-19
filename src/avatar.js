@@ -139,5 +139,39 @@ const Avatar = (() => {
     g.userData = {legL: legs[0][0], legR: legs[1][0], kneeL: legs[0][1], kneeR: legs[1][1], armL: arms[0][0], armR: arms[1][0], elbowL: arms[0][1], elbowR: arms[1][1], head, lid, ph: 0, blink: 99, modern: true, handY: -.25, gunPos: [.06, 1.0, .14], soldier: true};
     return g;
   }
-  return {make, soldier, camoTex, animate, rbox};
+
+  /* ---------- realistic civilian (city people and you) ---------- */
+  function civilian(look, opt) {
+    opt = opt || {}; let seed = opt.seed != null ? opt.seed : Math.floor(Math.random() * 1e6); const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const {shirt, pants, skin, hair} = look, style = opt.style || ["fade", "curly", "long", "buzz", "bun"][Math.floor(rnd() * 5)], jacket = opt.hood != null ? opt.hood : rnd() < .5;
+    const g = new THREE.Group(), top = mat(shirt, {roughness: .85}), topD = mat(shade(shirt, .75), {roughness: .85}), jeans = mat(pants, {roughness: .9}), skinM = mat(skin, {roughness: .58}), hairM = mat(hair, {roughness: .55});
+    const shoe = mat(opt.shoe || [0xf2f2f2, 0x1c1c1c, 0x8a6a4a][Math.floor(rnd() * 3)], {roughness: .55}), sole = mat(0xe8e8e8, {roughness: .6});
+    const part = (geom, m, x, y, z, parent) => { const o = new THREE.Mesh(geom, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.part = true; (parent || g).add(o); return o; };
+    const pivot = (x, y, z, parent) => { const p = new THREE.Group(); p.position.set(x, y, z || 0); (parent || g).add(p); return p; };
+    const legs = [-1, 1].map(sd => { const hip = pivot(sd * .082, .66, 0); part(rbox(.13, .34, .145, .055), jeans, 0, -.17, 0, hip); const knee = pivot(0, -.34, 0, hip); part(rbox(.112, .28, .12, .045), jeans, 0, -.13, 0, knee);
+      part(rbox(.12, .085, .24, .04), shoe, 0, -.28, .04, knee); part(rbox(.124, .03, .25, .012), sole, 0, -.32, .04, knee); return [hip, knee]; });
+    part(rbox(.28, .13, .17, .05), jeans, 0, .71, 0); part(rbox(.29, .03, .175, .01), mat(0x2a2218, {roughness: .5}), 0, .77, 0);
+    part(rbox(.31, .37, .19, .08), top, 0, .96, 0); if (jacket) { part(rbox(.33, .36, .2, .08), topD, 0, .955, -.005).scale.set(1, 1, .98); part(rbox(.02, .34, .01, .005), mat(0xcccccc, {metalness: .6, roughness: .3}), 0, .96, .101); part(rbox(.18, .08, .1, .04), topD, 0, 1.13, -.08); }
+    const arms = [-1, 1].map(sd => { const sh = pivot(sd * .19, 1.08, 0); part(rbox(.11, .11, .12, .05), jacket ? topD : top, 0, -.02, 0, sh); part(rbox(.09, .27, .095, .04), jacket ? topD : top, 0, -.13, 0, sh);
+      const el = pivot(0, -.27, 0, sh); part(rbox(.08, .23, .085, .035), jacket ? topD : skinM, 0, -.1, 0, el); part(rbox(.075, .09, .06, .03), skinM, 0, -.25, .005, el); return [sh, el]; });
+    part(new THREE.CylinderGeometry(.048, .052, .07, 10), skinM, 0, 1.16, 0);
+    const head = pivot(0, 1.19, 0); part(rbox(.16, .2, .18, .07, 4), skinM, 0, .1, 0, head); for (const sd of [-1, 1]) part(rbox(.025, .05, .035, .012), skinM, sd * .082, .09, 0, head);
+    const fc = document.createElement("canvas"); fc.width = fc.height = 128; const fg = fc.getContext("2d"); const eye = opt.eye || 0x3a2618;
+    for (const sd of [-1, 1]) { fg.fillStyle = "#f4f0ea"; fg.beginPath(); fg.ellipse(64 + sd * 22, 58, 9, 5.5, 0, 0, 7); fg.fill(); fg.fillStyle = "#" + eye.toString(16).padStart(6, "0"); fg.beginPath(); fg.arc(64 + sd * 22, 58, 4.2, 0, 7); fg.fill(); fg.fillStyle = "#000"; fg.beginPath(); fg.arc(64 + sd * 22, 58, 2, 0, 7); fg.fill(); fg.fillStyle = "rgba(255,255,255,.9)"; fg.fillRect(64 + sd * 22 - 2, 55, 2, 2); }
+    fg.strokeStyle = "#" + shade(hair, .8).toString(16).padStart(6, "0"); fg.lineWidth = 5; fg.lineCap = "round"; for (const sd of [-1, 1]) { fg.beginPath(); fg.moveTo(64 + sd * 12, 45); fg.quadraticCurveTo(64 + sd * 22, 40, 64 + sd * 32, 44); fg.stroke(); }
+    fg.fillStyle = "rgba(0,0,0,.13)"; fg.beginPath(); fg.ellipse(64, 76, 6, 9, 0, 0, 7); fg.fill(); fg.strokeStyle = "rgba(110,50,40,.75)"; fg.lineWidth = 4; fg.beginPath(); fg.moveTo(52, 95); fg.quadraticCurveTo(64, 100, 76, 95); fg.stroke();
+    const ft = new THREE.CanvasTexture(fc); ft.encoding = THREE.sRGBEncoding; const face = new THREE.Mesh(new THREE.PlaneGeometry(.15, .15), new THREE.MeshStandardMaterial({map: ft, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: .6})); face.position.set(0, .1, .0905); head.add(face);
+    const hy = .1;
+    if (style === "curly") { part(rbox(.17, .07, .18, .035), hairM, 0, hy + .1, -.005, head); for (let i = 0; i < 22; i++) { const a = rnd() * 6.283, b = rnd() * 1.2; part(sph(.03 + rnd() * .012), hairM, Math.cos(a) * Math.sin(b) * .09, hy + .08 + Math.cos(b) * .06, Math.sin(a) * Math.sin(b) * .09 - .01, head); } }
+    else if (style === "long") { part(rbox(.175, .07, .19, .035), hairM, 0, hy + .1, -.01, head); part(rbox(.175, .26, .05, .025), hairM, 0, hy - .06, -.085, head); for (const sd of [-1, 1]) part(rbox(.03, .18, .1, .015), hairM, sd * .085, hy - .01, -.02, head); }
+    else if (style === "bun") { part(rbox(.17, .06, .185, .03), hairM, 0, hy + .1, -.01, head); part(sph(.045), hairM, 0, hy + .15, -.06, head); }
+    else if (style === "buzz") part(rbox(.163, .04, .183, .02), hairM, 0, hy + .095, -.003, head);
+    else { part(rbox(.166, .055, .185, .027), hairM, 0, hy + .1, -.004, head); part(rbox(.164, .09, .03, .012), hairM, 0, hy + .05, -.08, head); }
+    if (opt.cap || (opt.cap == null && rnd() < .15)) { const cm = mat([0x111111, 0x1e3a6b, 0x7a1f2b][Math.floor(rnd() * 3)], {roughness: .6}); part(rbox(.175, .06, .19, .03), cm, 0, hy + .12, -.005, head); part(rbox(.14, .012, .08, .005), cm, 0, hy + .095, .11, head); }
+    if (opt.pack || (opt.pack == null && rnd() < .3)) { const pk = mat([0x2d3436, 0x3a4a3a, 0x5a3a2a][Math.floor(rnd() * 3)], {roughness: .8}); part(rbox(.24, .3, .1, .04), pk, 0, .97, -.15); for (const sd of [-1, 1]) part(rbox(.025, .28, .025, .01), pk, sd * .1, .98, .1); }
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(.06, .015), skinM); lid.position.set(0, .115, .092); lid.visible = false; head.add(lid);
+    g.userData = {legL: legs[0][0], legR: legs[1][0], kneeL: legs[0][1], kneeR: legs[1][1], armL: arms[0][0], armR: arms[1][0], elbowL: arms[0][1], elbowR: arms[1][1], head, lid, ph: rnd() * 6, blink: 1 + rnd() * 3, modern: true, handY: -.25, real: true};
+    return g;
+  }
+  return {make, soldier, civilian, camoTex, animate, rbox};
 })();

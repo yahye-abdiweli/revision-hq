@@ -49,7 +49,7 @@ const RoomArt = (() => {
   function plant(s, x, z, sc) { sc = sc || 1; cyl(s, .22 * sc, .17 * sc, .4 * sc, S(0xc9b8a6), x, .2 * sc, z, 14);
     for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.SphereGeometry(.18 * sc, 8, 6), S(0x2f8a55)); l.scale.set(1, 1.6, .4); l.position.set(x + (rnd() - .5) * .3 * sc, (.55 + rnd() * .35) * sc, z + (rnd() - .5) * .3 * sc); l.rotation.set(rnd(), rnd() * 6, rnd()); s.add(l); } }
   function shelfBooks(s, x, z, ry, rows) { const g = new THREE.Group(), wood = S(0x6b4a32); rows = rows || 4;
-    box(g, 2.2, rows * .62 + .1, .45, wood, 0, (rows * .62 + .1) / 2, 0); const cols = [0xc0392b, 0x2980b9, 0xf1c40f, 0x27ae60, 0x8e44ad, 0xe67e22, 0x34495e, 0xecf0f1];
+    const Ht = rows * .62 + .1; box(g, 2.2, Ht, .05, wood, 0, Ht / 2, -.2); for (const x of [-1.08, 1.08]) box(g, .05, Ht, .45, wood, x, Ht / 2, 0); box(g, 2.2, .05, .45, wood, 0, Ht - .025, 0); const cols = [0xc0392b, 0x2980b9, 0xf1c40f, 0x27ae60, 0x8e44ad, 0xe67e22, 0x34495e, 0xecf0f1];
     for (let r = 0; r < rows; r++) { let px = -1; while (px < .95) { const bw = .06 + rnd() * .07, bh = .38 + rnd() * .16; box(g, bw, bh, .3, S(cols[Math.floor(rnd() * cols.length)], {roughness: .6}), px + bw / 2, .1 + r * .62 + bh / 2, .04); px += bw + .01; if (rnd() < .06) px += .15; } box(g, 2.1, .03, .4, wood, 0, .08 + r * .62, .02); }
     g.position.set(x, 0, z); g.rotation.y = ry || 0; s.add(g); return g; }
   function wallClock(s, x, y, z, ry) { canvasPlane(s, .55, .55, 256, 256, (g) => { const d = new Date(); g.fillStyle = "#fff"; g.beginPath(); g.arc(128, 128, 120, 0, 7); g.fill(); g.lineWidth = 10; g.strokeStyle = "#222"; g.stroke();

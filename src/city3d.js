@@ -66,10 +66,20 @@ const City = (() => {
     });
   }
 
+  /* ---------- realism: normal maps from each texture's own detail ---------- */
+  const nmCache = new Map();
+  function normalFor(tex, k) { if (nmCache.has(tex)) return nmCache.get(tex); const img = tex.image; if (!img || !img.getContext || img.width > 1024) { nmCache.set(tex, null); return null; }
+    const w = img.width, h = img.height, src = img.getContext("2d").getImageData(0, 0, w, h).data, lum = new Float32Array(w * h); for (let i = 0; i < w * h; i++) lum[i] = (src[i * 4] * .3 + src[i * 4 + 1] * .59 + src[i * 4 + 2] * .11) / 255;
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), out = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const L = lum[y * w + (x - 1 + w) % w], Rr = lum[y * w + (x + 1) % w], U = lum[((y - 1 + h) % h) * w + x], Dd = lum[((y + 1) % h) * w + x]; let nx = (L - Rr) * k, ny = (U - Dd) * k; const len = Math.hypot(nx, ny, 1), i = (y * w + x) * 4;
+      out.data[i] = (nx / len * .5 + .5) * 255; out.data[i + 1] = (ny / len * .5 + .5) * 255; out.data[i + 2] = (1 / len * .5 + .5) * 255; out.data[i + 3] = 255; }
+    g.putImageData(out, 0, 0); const n = new THREE.CanvasTexture(c); n.wrapS = tex.wrapS; n.wrapT = tex.wrapT; n.repeat.copy(tex.repeat); n.offset.copy(tex.offset); nmCache.set(tex, n); return n; }
+  function realism(root, strength) { const seen = new Set(); root.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) { if (!m || seen.has(m) || !m.isMeshStandardMaterial || !m.map || m.normalMap || m.emissiveMap || m.transparent && m.opacity < 1 && !m.alphaTest) continue; seen.add(m);
+      if ((m.emissive && m.emissive.getHex() > 0x101010 && m.emissiveIntensity > .3)) continue; const n = normalFor(m.map, strength || 3); if (n) { m.normalMap = n; m.normalScale = new THREE.Vector2(.9, .9); m.needsUpdate = true; } } }); }
   /* ---------- characters ---------- */
   const ME = {seed: 42, style: "fade", hood: true, cap: false, pack: false, phones: false, glasses: false, eye: 0x3a2a1a};
   function blocky(shirt, pants, skin, hair, opt) {
-    if (typeof Avatar !== "undefined" && Avatar) return Avatar.make({shirt, pants, skin, hair}, opt);
+    if (typeof Avatar !== "undefined" && Avatar) return Avatar.civilian ? Avatar.civilian({shirt, pants, skin, hair}, opt) : Avatar.make({shirt, pants, skin, hair}, opt);
     const g = new THREE.Group(), add = (w, h, d, col, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(col)); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; };
     const limb = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
     const legL = limb(-.1, .42), legR = limb(.1, .42), armL = limb(-.28, .8), armR = limb(.28, .8);
@@ -138,7 +148,10 @@ const City = (() => {
     Object.assign(moon.shadow.camera, {left: -20, right: 20, top: 16, bottom: -16, near: 1, far: 60}); moon.name = "moon"; scene.add(moon);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(COLS + 40, ROWS + 40), M(0x2a2540, {roughness: .95})); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
     const bay = new THREE.Mesh(new THREE.PlaneGeometry(26, ROWS + 40), M(0x1b2a6b, {roughness: .15, metalness: .6, emissive: 0x0c1440})); bay.rotation.x = -Math.PI / 2; bay.position.set(wx(COLS - 3) + 12.5, .02, 0); bay.name = "bay"; scene.add(bay);
-    const roadMat = M(0x15131d, {roughness: .32, metalness: .35}), dash = B(0xffd23f), side = M(0x4a4466);
+    const asphalt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = "#1d1b24"; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = Math.random(); g.fillStyle = v < .5 ? "rgba(0,0,0,.25)" : "rgba(120,120,140,.12)"; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      g.strokeStyle = "rgba(0,0,0,.5)"; g.lineWidth = 1.5; for (let i = 0; i < 6; i++) { let x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (Math.random() - .5) * 40; y += (Math.random() - .5) * 40; g.lineTo(x, y); } g.stroke(); } });
+    const paving = canvasTex(128, 128, (g, w, h) => { g.fillStyle = "#5a5468"; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { g.fillStyle = `rgb(${86 + Math.random() * 14 | 0},${80 + Math.random() * 14 | 0},${100 + Math.random() * 14 | 0})`; g.fillRect(c * 32 + 1.5, r * 32 + 1.5, 29, 29); } });
+    const roadMat = M(0xffffff, {map: asphalt, roughness: .38, metalness: .3}), dash = B(0xffd23f), side = M(0xffffff, {map: paving, roughness: .85});
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       if (grid[r][c] === "r" || (grid[r][c] === "d")) { const t = new THREE.Mesh(new THREE.BoxGeometry(1, .03, 1), grid[r][c] === "d" ? side : roadMat); t.position.set(wx(c), .015, wz(r)); t.receiveShadow = true; scene.add(t); }
       else if (grid[r][c] === "." && (ROADS_R.some(x => Math.abs(x - r) === 1) || ROADS_C.some(x => Math.abs(x - c) === 1))) { const t = new THREE.Mesh(new THREE.BoxGeometry(1, .06, 1), side); t.position.set(wx(c), .03, wz(r)); t.receiveShadow = true; scene.add(t); }
@@ -201,13 +214,14 @@ const City = (() => {
     const fit = SHOP.find(s => s.id === cfg().outfit && owned(s.id));
     player = blocky(fit ? fit.color : 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, ME); player.position.set(P.x, 0, P.z); player.rotation.order = "YXZ"; scene.add(player);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.32, .4, 28), B(0xffd23f, {transparent: true, opacity: .8})); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; player.add(ring);
+    realism(scene, 3);
     cam = new THREE.PerspectiveCamera(46, 16 / 10, .1, 200); camPos = new THREE.Vector3(P.x + 14, 18, P.z + 18); cam.position.copy(camPos);
     needBuild = false; intro = 1.6;
   }
 
   /* ---------- interiors ---------- */
   function buildRoom(b) {
-    if (typeof RoomArt !== "undefined" && RoomArt) { const shirt = (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color || 0xc0392b; roomCam = new THREE.PerspectiveCamera(50, 16 / 10, .1, 100); return RoomArt.build(b, {blocky, car, shirt}); }
+    if (typeof RoomArt !== "undefined" && RoomArt) { const shirt = (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color || 0xc0392b; roomCam = new THREE.PerspectiveCamera(50, 16 / 10, .1, 100); const rs = RoomArt.build(b, {blocky, car, shirt}); realism(rs, 3.5); return rs; }
     const s = new THREE.Scene(); s.background = new THREE.Color(0x15122a);
     s.add(new THREE.HemisphereLight(0xfff3e0, 0x3a3050, .85)); const key = new THREE.PointLight(0xffe2b8, .9, 30); key.position.set(0, 4, 2); s.add(key);
     const W = 12, D = 8, H = 4.4, wallC = {lecture: 0xe9e4da, gym: 0x2c2f45, bank: 0xe8e6dd, home: 0xf1e6f5, hall: 0xece6d8, kitchen: 0xfff1df, garage: 0x2b2b38, shop: 0xfbe9f1}[b.room];
@@ -418,7 +432,7 @@ const City = (() => {
       if (composer) { composer.passes[0].scene = r.scene; composer.passes[0].camera = r.cam; if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(r.scene, r.cam);
       raf = requestAnimationFrame(loop); return;
     }
-    if (mode === "room") { if (grade) grade.enabled = false; renderer.toneMappingExposure = 1.05;
+    if (mode === "room") { if (grade) { grade.enabled = true; grade.uniforms.warm.value = .45; grade.uniforms.time.value = t; } renderer.toneMappingExposure = 1.05;
       const sc = roomScene; sc.userData.t += dt; const tt = sc.userData.t, cp = sc.userData.cam || [[6.5, 3.4, 6.4], [2.4, 1.3, -1.2]];
       const wide = w > 640, shift = wide ? 0 : -1.4;
       roomCam.aspect = w / h; roomCam.fov = wide ? 50 : 62; roomCam.updateProjectionMatrix();
@@ -427,7 +441,7 @@ const City = (() => {
       if (composer) { composer.passes[0].scene = sc; composer.passes[0].camera = roomCam; if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(sc, roomCam);
       raf = requestAnimationFrame(loop); return;
     }
-    if (composer) { composer.passes[0].scene = scene; composer.passes[0].camera = cam; } if (grade) grade.enabled = false; renderer.toneMappingExposure = 1.05;
+    if (composer) { composer.passes[0].scene = scene; composer.passes[0].camera = cam; } if (grade) { grade.enabled = true; grade.uniforms.warm.value = .12; grade.uniforms.time.value = t; } renderer.toneMappingExposure = 1.05;
     let dx = 0, dz = 0;
     if (keys.left) dx--; if (keys.right) dx++; if (keys.up) dz--; if (keys.down) dz++;
     if (dx || dz) path = [];
