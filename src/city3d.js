@@ -66,7 +66,9 @@ const City = (() => {
   }
 
   /* ---------- characters ---------- */
-  function blocky(shirt, pants, skin, hair) {
+  const ME = {seed: 42, style: "fade", hood: true, cap: false, pack: false, phones: false, glasses: false, eye: 0x3a2a1a};
+  function blocky(shirt, pants, skin, hair, opt) {
+    if (typeof Avatar !== "undefined" && Avatar) return Avatar.make({shirt, pants, skin, hair}, opt);
     const g = new THREE.Group(), add = (w, h, d, col, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(col)); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; };
     const limb = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
     const legL = limb(-.1, .42), legR = limb(.1, .42), armL = limb(-.28, .8), armR = limb(.28, .8);
@@ -85,6 +87,7 @@ const City = (() => {
     const s = moving ? Math.sin(u.ph) * .7 : u.legL.rotation.x * .82;
     u.legL.rotation.x = s; u.legR.rotation.x = -s; u.armL.rotation.x = -s; u.armR.rotation.x = s;
     ch.position.y = moving ? Math.abs(Math.sin(u.ph)) * .05 : 0;
+    if (u.modern) Avatar.animate(ch, dt, moving);
   }
   function car(color) {
     const g = new THREE.Group();
@@ -188,14 +191,14 @@ const City = (() => {
     // people
     npcs = []; const looks = [[0x2e86de, 0x34495e, 0xf1c27d, 0x6b3e26], [0xf39c12, 0x2c3e50, 0xe0ac69, 0x1e1e1e], [0x27ae60, 0x7f8c8d, 0x8d5524, 0x1e1e1e], [0x8e44ad, 0x2d3436, 0xffdbac, 0xd4a017], [0xe84393, 0x34495e, 0xc68642, 0x3b2314], [0x00cec9, 0x2d3436, 0x8d5524, 0x111111]];
     const walkable = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === "." && (ROADS_R.some(x => Math.abs(x - r) === 1) || ROADS_C.some(x => Math.abs(x - c) === 1))) walkable.push([c, r]);
-    for (let i = 0; i < 8; i++) { const L = looks[i % looks.length], n = blocky(L[0], L[1], L[2], L[3]); n.scale.setScalar(.9); const [c, r] = walkable[(i * 37) % walkable.length]; n.position.set(wx(c), 0, wz(r)); n.userData.route = []; n.userData.wait = Math.random() * 2; n.userData.walk = walkable; scene.add(n); npcs.push(n); }
+    for (let i = 0; i < 8; i++) { const L = looks[i % looks.length], n = blocky(L[0], L[1], L[2], L[3], {seed: 11 + i * 37}); n.scale.setScalar(.9); const [c, r] = walkable[(i * 37) % walkable.length]; n.position.set(wx(c), 0, wz(r)); n.userData.route = []; n.userData.wait = Math.random() * 2; n.userData.walk = walkable; scene.add(n); npcs.push(n); }
     // stars
     const sg = new THREE.BufferGeometry(), pts = []; for (let i = 0; i < 300; i++) { const a = Math.random() * Math.PI * 2, e = .25 + Math.random() * .9; pts.push(Math.cos(a) * 70 * Math.cos(e), 70 * Math.sin(e), Math.sin(a) * 70 * Math.cos(e)); }
     sg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); const stars = new THREE.Points(sg, new THREE.PointsMaterial({color: 0xffffff, size: .35, transparent: true, opacity: .8, fog: false})); stars.name = "stars"; scene.add(stars);
     // player (if a saved spot is now blocked, step back onto the road)
     if (blocked(P.x, P.z)) { P.x = wx(11); P.z = wz(14); }
     const fit = SHOP.find(s => s.id === cfg().outfit && owned(s.id));
-    player = blocky(fit ? fit.color : 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e); player.position.set(P.x, 0, P.z); scene.add(player);
+    player = blocky(fit ? fit.color : 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, ME); player.position.set(P.x, 0, P.z); scene.add(player);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.32, .4, 28), B(0xffd23f, {transparent: true, opacity: .8})); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; player.add(ring);
     cam = new THREE.PerspectiveCamera(46, 16 / 10, .1, 200); camPos = new THREE.Vector3(P.x + 14, 18, P.z + 18); cam.position.copy(camPos);
     needBuild = false; intro = 1.6;
@@ -270,7 +273,7 @@ const City = (() => {
       if (!owns.length) { const k = car(0x444455); k.scale.setScalar(2.2); k.position.set(0, 0, 0); k.children.forEach(m => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = .25; } }); s.add(k); }
       box(W - 1, .06, .06, 0xff4fa3, 0, 3.8, -D / 2 + .1).material = B(b.trim);
     }
-    const me = blocky((SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color || 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e); me.position.set(0, 0, 2.6); me.rotation.y = Math.PI; s.add(me); s.userData.me = me;
+    const me = blocky((SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color || 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, ME); me.position.set(0, 0, 2.6); me.rotation.y = Math.PI; s.add(me); s.userData.me = me;
     roomCam = new THREE.PerspectiveCamera(50, 16 / 10, .1, 100); s.userData.t = 0; return s;
   }
 
@@ -322,7 +325,7 @@ const City = (() => {
   function enter(b) {
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
     if (b.room === "arena" && typeof Arena !== "undefined" && Arena) { P.x = wx(b.dc); P.z = wz(b.ar); save(); mode = "arena"; room = b; keys = {}; path = []; overlays();
-      Arena.start({cv, host, blocky, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, keys: () => keys, exit: exitRoom}); return; }
+      Arena.start({cv, host, blocky, me: ME, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, keys: () => keys, exit: exitRoom}); return; }
     if (b.id === "shop") S.shopTab = "home"; if (b.id === "garage") S.shopTab = "garage"; P.x = wx(b.dc); P.z = wz(b.ar); P.yaw = b.face === "s" ? 0 : Math.PI; save(); mode = "room"; room = b; roomScene = buildRoom(b); keys = {}; path = []; overlays(); }
   function exitRoom() { if (mode === "arena" && Arena) Arena.stop();
     if (room) { P.x = wx(room.dc); P.z = wz(room.ar) + (room.face === "s" ? .45 : -.45); P.yaw = room.face === "s" ? 0 : Math.PI; if (blocked(P.x, P.z)) P.z = wz(room.ar); save(); }
@@ -436,7 +439,7 @@ const City = (() => {
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { if (!nativeFS() && fsOn) { fsOn = false; if (host) host.classList.remove("fs"); document.body.classList.remove("cityfs-on"); fsBtn(); } });
   addEventListener("keydown", e => {
     if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
-    if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.code === "KeyF" && mode !== "arena" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (TP[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code === "KeyL" && !e.metaKey && !e.ctrlKey && !e.altKey && (mode === "room" || mode === "arena")) { exitRoom(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.key === "Escape" && fsOn) { setFS(false); e.preventDefault(); e.stopImmediatePropagation(); }

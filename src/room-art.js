@@ -64,7 +64,7 @@ const RoomArt = (() => {
       String(text).split("\n").forEach((l, i) => g.fillText(l, W2 / 2, 120 + i * 48)); g.font = "500 22px -apple-system,Arial"; String(sub || "").split("\n").forEach((l, i) => g.fillText(l, W2 / 2, 260 + i * 28)); }, x, y, z, ry); }
   function neonWord(s, text, color, x, y, z, ry, w) { const t = tex(1024, 256, (g, W2, H2) => { g.font = "800 150px -apple-system,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = color; g.shadowBlur = 36; g.fillStyle = color; g.fillText(text, W2 / 2, H2 / 2); g.shadowBlur = 0; g.fillStyle = "#fff"; g.globalAlpha = .5; g.fillText(text, W2 / 2, H2 / 2); });
     const m = Bm(0xffffff, {map: t, transparent: true, depthWrite: false}); m.color.setScalar(3); plane(s, w || 3, (w || 3) / 4, m, x, y, z, ry); }
-  function seated(s, blocky, x, z, ry, look) { const p = blocky(look[0], look[1], look[2], look[3]); p.position.set(x, .05, z); p.rotation.y = ry || 0; const u = p.userData; u.legL.rotation.x = u.legR.rotation.x = -1.4; u.armL.rotation.x = u.armR.rotation.x = -.9; p.position.y = .02; s.add(p); return p; }
+  function seated(s, blocky, x, z, ry, look) { const p = blocky(look[0], look[1], look[2], look[3]); p.position.set(x, .05, z); p.rotation.y = ry || 0; const u = p.userData; u.legL.rotation.x = u.legR.rotation.x = -1.4; u.armL.rotation.x = u.armR.rotation.x = -.9; if (u.kneeL) { u.seated = true; u.kneeL.rotation.x = u.kneeR.rotation.x = 1.4; } p.position.y = .02; s.add(p); return p; }
   const LOOKS = [[0x2e86de, 0x34495e, 0xf1c27d, 0x6b3e26], [0xf39c12, 0x2c3e50, 0xe0ac69, 0x1e1e1e], [0x27ae60, 0x7f8c8d, 0x8d5524, 0x1e1e1e], [0x8e44ad, 0x2d3436, 0xffdbac, 0xd4a017], [0xe84393, 0x34495e, 0xc68642, 0x3b2314]];
 
   /* ---------- rooms ---------- */
@@ -229,7 +229,7 @@ const RoomArt = (() => {
   function build(b, ctx) {
     seed = 11 + b.id.length; const s = new THREE.Scene(); s.background = new THREE.Color(0x15122a);
     const r = {lecture, gym, home, bank, kitchen: diner, hall, garage: (s2, c) => garage(s2, c, false), shop: (s2, c) => garage(s2, c, true)}[b.room](s, ctx);
-    const me = ctx.blocky(ctx.shirt, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e); me.position.set(...r.pos); me.rotation.y = Math.PI; s.add(me);
+    const me = ctx.blocky(ctx.shirt, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, {seed: 42, style: "fade", hood: true, cap: false, pack: false, phones: false, glasses: false, eye: 0x3a2a1a}); me.position.set(...r.pos); me.rotation.y = Math.PI; s.add(me);
     s.userData = {me, t: 0, cam: r.cam}; return s;
   }
   return {build};
