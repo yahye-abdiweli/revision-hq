@@ -291,11 +291,17 @@ const Arena = (() => {
 
   /* ---------- collision, sight, paths ---------- */
   const rects = COVER.map(([x, z, w, d]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2]), shotRects = COVER.filter(c => c[6] !== "window").map(([x, z, w, d]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+  // Low cover (waist height): standing players shoot over it; a crouched player right behind it can't be seen or hit, and can't shoot through it either.
+  const isLow = c => ["cinder", "sand", "jersey", "car", "crate", "barrel"].includes(c[6]) || (c[6] === "rock" && c[4] < 1.45);
+  const tallRects = COVER.filter(c => c[6] !== "window" && !isLow(c)).map(([x, z, w, d]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2]), lowRects = COVER.filter(isLow).map(([x, z, w, d]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+  const BEHIND = 1.8;
+  const nearLow = (e, r) => lowRects.some(q => e.x > q[0] - (r || 1.2) && e.x < q[2] + (r || 1.2) && e.z > q[1] - (r || 1.2) && e.z < q[3] + (r || 1.2));
   const blockedAt = (x, z, r) => { r = r == null ? R : r; if (x < -HX + r || x > HX - r || z < -HZ + r || z > HZ - r) return true; for (const q of rects) if (x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r) return true; return false; };
   function rayRect(ax, az, dx, dz, q) { let t0 = 0, t1 = 1e9; for (const [o, d, lo, hi] of [[ax, dx, q[0], q[2]], [az, dz, q[1], q[3]]]) { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return Infinity; continue; } let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return Infinity; } return t0; }
-  function rayWall(ax, az, dx, dz) { let t = 1e9, n = [0, 0]; for (const q of shotRects) { const tt = rayRect(ax, az, dx, dz, q); if (tt < t) { t = tt; const px = ax + dx * tt, pz = az + dz * tt; n = Math.abs(px - q[0]) < 1e-3 ? [-1, 0] : Math.abs(px - q[2]) < 1e-3 ? [1, 0] : Math.abs(pz - q[1]) < 1e-3 ? [0, -1] : [0, 1]; } }
+  function rayWall(ax, az, dx, dz, low) { let t = 1e9, n = [0, 0]; for (const q of (low ? tallRects.concat(lowRects.filter(q2 => rayRect(ax, az, dx, dz, q2) < BEHIND)) : tallRects)) { const tt = rayRect(ax, az, dx, dz, q); if (tt < t) { t = tt; const px = ax + dx * tt, pz = az + dz * tt; n = Math.abs(px - q[0]) < 1e-3 ? [-1, 0] : Math.abs(px - q[2]) < 1e-3 ? [1, 0] : Math.abs(pz - q[1]) < 1e-3 ? [0, -1] : [0, 1]; } }
     for (const [lim, d, o, nn] of [[HX, dx, ax, [-1, 0]], [-HX, dx, ax, [1, 0]], [HZ, dz, az, [0, -1]], [-HZ, dz, az, [0, 1]]]) if (d && (lim - o) / d > 0 && (lim - o) / d < t) { t = (lim - o) / d; n = nn; } return [t, n]; }
-  const los = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); for (const q of shotRects) if (rayRect(a.x, a.z, dx / L, dz / L, q) < L) return false; return true; };
+  const los = (a, b) => { const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); if (!L) return true; const ux = dx / L, uz = dz / L; for (const q of tallRects) if (rayRect(a.x, a.z, ux, uz, q) < L) return false;
+    if (a.crouch || b.crouch) for (const q of lowRects) { const tt = rayRect(a.x, a.z, ux, uz, q); if (tt < L && ((b.crouch && tt > L - BEHIND) || (a.crouch && tt < BEHIND))) return false; } return true; };
   const GC = AW, GR = AD, cellX = i => -HX + .5 + i, cellZ = j => -HZ + .5 + j, cellOf = (x, z) => [Math.max(0, Math.min(GC - 1, Math.floor(x + HX))), Math.max(0, Math.min(GR - 1, Math.floor(z + HZ)))];
   const open = []; for (let j = 0; j < GR; j++) { open.push([]); for (let i = 0; i < GC; i++) open[j].push(!blockedAt(cellX(i), cellZ(j), R + .03)); }
   function bfs(fx, fz, tx, tz) { if (![fx, fz, tx, tz].every(Number.isFinite)) return []; const [si, sj] = cellOf(fx, fz), [ti, tj] = cellOf(tx, tz), K = (i, j) => j * GC + i, prev = new Map([[K(si, sj), -1]]), q = [[si, sj]];
@@ -379,9 +385,10 @@ const Arena = (() => {
     if (!e.isBot) { shake = Math.max(shake, W.rocket ? .25 : W.id === "sg" ? .12 : .025); if (vm) vm.userData.kick = Math.min(.09, (vm.userData.kick || 0) + (W.rocket ? .2 : W.id === "sg" ? .07 : .012 + W.dmg / 2500)); input.kick = Math.min(.09, (input.kick || 0) + (W.rocket ? .06 : .006 + W.dmg / 3000)); if (input.fp) e.yaw += (rnd() - .5) * .004; }
     e.lastShot = performance.now();
     if (W.rocket) { const a = e.yaw + (rnd() - .5) * 2 * W.spread; rocket(e, mz, a); if (e.gun.userData.loaded) e.gun.userData.loaded.visible = e.mag > 0; return; }
-    const spr = W.spread * (e.moving ? 1.7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1); e.bloom = Math.min(1.2, e.bloom + .12); let total = 0, at = null;
-    for (let p = 0; p < (W.pellets || 1); p++) { const a = e.yaw + (rnd() - .5) * 2 * spr, dx = Math.sin(a), dz = Math.cos(a); const [tw] = rayWall(e.x, e.z, dx, dz); let hitT = Infinity;
-      if (foe.alive) { const fx2 = foe.x - e.x, fz2 = foe.z - e.z, b = fx2 * dx + fz2 * dz, c = fx2 * fx2 + fz2 * fz2 - .44 * .44, disc = b * b - c; if (disc >= 0 && b > 0) hitT = b - Math.sqrt(disc); }
+    const spr = W.spread * (e.moving ? 1.7 : 1) * (e.crouch ? .7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1); e.bloom = Math.min(1.2, e.bloom + .12); let total = 0, at = null;
+    for (let p = 0; p < (W.pellets || 1); p++) { const a = e.yaw + (rnd() - .5) * 2 * spr, dx = Math.sin(a), dz = Math.cos(a); let [tw] = rayWall(e.x, e.z, dx, dz, e.crouch); let hitT = Infinity;
+      if (foe.alive) { const fx2 = foe.x - e.x, fz2 = foe.z - e.z, b = fx2 * dx + fz2 * dz, c = fx2 * fx2 + fz2 * fz2 - .44 * .44, disc = b * b - c; if (disc >= 0 && b > 0) hitT = b - Math.sqrt(disc);
+        if (foe.crouch && hitT < tw) for (const q of lowRects) { const tt = rayRect(e.x, e.z, dx, dz, q); if (tt < hitT && tt > hitT - BEHIND) tw = Math.min(tw, tt); } }
       const L = Math.min(tw, hitT), end = new THREE.Vector3(e.x + dx * L, mz.y - .05 + (rnd() - .5) * .15, e.z + dz * L); tracer(mz, end);
       if (hitT < tw) { const fall = W.falloff ? (hitT > W.falloff * 1.7 ? .2 : hitT > W.falloff ? .45 : 1) : (hitT > 12 ? .75 : 1); total += W.dmg * fall * (.92 + rnd() * .16); at = end; } else if (p < 3) sparks(end, 3); }
     if (total > 0) hurt(e, foe, total, at); }
@@ -504,6 +511,7 @@ const Arena = (() => {
     let fire = false;
     if (W.melee) fire = see && ai.seen > Dd.react && dist < W.range + .1 && Math.abs(d) < W.arc / 2 && ai.stagger <= 0;
     else if (see && ai.seen > Dd.react && Math.abs(d) < .2 && dist < 22 && !(W.rocket && dist < 3.6)) { if (ai.pause > 0) ai.pause -= dt; else { ai.burst += dt; fire = true; if (!W.spin && ai.burst > Dd.burst[0] + rnd() * (Dd.burst[1] - Dd.burst[0])) { ai.burst = 0; ai.pause = .2 + rnd() * .35; } } }
+    b.crouch = !fire && !W.melee && (b.rel > 0 || ai.cover > 0 || (ai.hurt > 0 && nearLow(b)) || (ai.pause > 0 && nearLow(b, .9)));
     trigger(b, fire, dt);
   }
 
@@ -555,7 +563,9 @@ const Arena = (() => {
 .ov-arena .intro{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;z-index:30}.ov-arena .intro.on{display:flex}.ov-arena .ic{position:absolute;text-align:center;opacity:0}
 @keyframes ic1{0%{opacity:0;transform:scale(.96)}12%{opacity:1;transform:scale(1)}45%{opacity:1}55%{opacity:0}100%{opacity:0}}@keyframes ic2{0%,52%{opacity:0}62%{opacity:1}92%{opacity:1}100%{opacity:0}}
 .ov-arena .st1{font:900 34px "Arial Black",Arial;letter-spacing:4px;margin-top:10px}.ov-arena .st2{font:600 13px "Helvetica Neue",Arial;color:#ffd23f;margin-top:6px;letter-spacing:6px}.ov-arena .st3{font:600 12px "Helvetica Neue",Arial;letter-spacing:6px;color:#bbb}.ov-arena .st4{font:300 44px "Helvetica Neue",Arial;margin:8px 0}.ov-arena .st5{font:600 11px "Helvetica Neue",Arial;letter-spacing:4px;color:#ffd23f}
-.ov-arena .skip{position:absolute;bottom:18px;right:22px;font:500 11px "Helvetica Neue",Arial;color:#777;letter-spacing:1px}.ov-arena .tads{position:absolute;right:20px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 12px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tads{display:block}.ov-arena .ttl{cursor:default;pointer-events:auto}@media(max-width:640px){.ov-arena .wps.g6{grid-template-columns:repeat(2,1fr)}.ov-arena .timers{bottom:44px}.ov-arena .cam{top:52px;right:10px}}`;
+.ov-arena .skip{position:absolute;bottom:18px;right:22px;font:500 11px "Helvetica Neue",Arial;color:#777;letter-spacing:1px}.ov-arena .stance{position:absolute;left:18px;bottom:66px;font:700 11px "Helvetica Neue",Arial;letter-spacing:3px;color:#e8dcc4;text-shadow:0 1px 3px #000;display:none}.ov-arena.crouched .stance{display:block}
+.ov-arena .tduck{position:absolute;right:92px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 11px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tduck{display:block}
+.ov-arena .tads{position:absolute;right:20px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 12px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tads{display:block}.ov-arena .ttl{cursor:default;pointer-events:auto}@media(max-width:640px){.ov-arena .wps.g6{grid-template-columns:repeat(2,1fr)}.ov-arena .timers{bottom:44px}.ov-arena .cam{top:52px;right:10px}}`;
   function attach(host) {
     if (!document.getElementById("arena-css")) { const st = document.createElement("style"); st.id = "arena-css"; document.head.appendChild(st); } document.getElementById("arena-css").textContent = css;
     overlay = document.createElement("div"); overlay.className = "ov-arena" + (input.touch ? " touch" : "") + (input.fp ? " fp" : ""); host.appendChild(overlay);
@@ -563,13 +573,13 @@ const Arena = (() => {
       <div class="score"><span class="bl">YOU <b class="k0">0</b></span><small class="rnd">ROUND 1 · FIRST TO ${FIRST_TO}</small><span class="rd"><b class="k1">0</b> BOT</span></div>
       <div class="hp"><i class="ar"><em style="width:0"></em></i><b class="hpn">100</b><i class="hpi"><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
       <div class="timers"></div><div class="slots"></div><div class="help"></div>
-      <div class="joy"><i></i></div><button class="tfire">FIRE</button><button class="trel">R</button><button class="tads">AIM</button>
+      <div class="joy"><i></i></div><button class="tfire">FIRE</button><button class="trel">R</button><button class="tads">AIM</button><button class="tduck">DUCK</button><div class="stance">CROUCHED</div>
       <button class="ab x back" data-a="city" title="Leave (L)">← City (L)</button><button class="ab x mute" data-a="mute">${opts.mute ? "Sound off" : "Sound on"}</button><button class="ab x cam" data-a="cam" title="First person (V)">${input.fp ? "3rd person" : "1st person"}</button><div class="menuwrap"></div>`;
     overlay.addEventListener("click", onClick); bindTouchButtons(); renderMenu(); helpText();
   }
   function slotsHUD() { const el = overlay && overlay.querySelector(".slots"); if (!el) return; const me = ents[0], cur = me ? me.W.id : null, list = blades() ? BLADES : WEAPONS;
     el.innerHTML = slots().map((sl, i) => { const on = sl.includes(cur), id = on ? cur : sl[0]; return `<button class="sl ${on ? "on" : ""}" data-slot="${i + 1}"><b>${i + 1}</b>${list[id].name.split(" ").slice(-1)[0]}${sl.length > 1 ? `<i>${sl.indexOf(id) + 1}/${sl.length}</i>` : ""}</button>`; }).join(""); el.style.display = stage === "play" ? "" : "none"; }
-  function helpText() { if (!overlay) return; overlay.querySelector(".help").textContent = (input.fp ? "WASD move · mouse / ← → turn" : "WASD move · mouse aim") + " · 1–5 weapons" + (blades() ? " · click slash · Space dash" : " · click fire · right-click aim · R reload") + " · Shift sprint · V first person · F full screen · Esc pause · L leave";
+  function helpText() { if (!overlay) return; overlay.querySelector(".help").textContent = (input.fp ? "WASD move · mouse / ← → turn" : "WASD move · mouse aim") + " · C crouch · 1–5 weapons" + (blades() ? " · click slash · Space dash" : " · click fire · right-click aim · R reload") + " · Shift sprint · V first person · F full screen · Esc pause · L leave";
     overlay.querySelector(".tfire").textContent = blades() ? "SLASH" : "FIRE"; overlay.querySelector(".trel").textContent = blades() ? "DASH" : "R"; overlay.classList.toggle("fp", input.fp); const c = overlay.querySelector(".cam"); if (c) c.textContent = input.fp ? "3rd person" : "1st person"; }
   function renderMenu() { if (!overlay) return; slotsHUD(); const mw = overlay.querySelector(".menuwrap"); if (stage === "play") { mw.innerHTML = ""; return; }
     const list = blades() ? Object.values(BLADES) : Object.values(WEAPONS), sel = blades() ? opts.blade : opts.weapon;
@@ -648,6 +658,7 @@ const Arena = (() => {
     if (down && e.code === "KeyV" && !e.repeat) { setFP(!input.fp); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (down && e.code === "KeyS" && !e.repeat && stage !== "play") { const now = e.timeStamp || performance.now(); sTaps = sTaps.filter(x => now - x < 1400); sTaps.push(now); if (sTaps.length >= 3) { sTaps = []; toggleMode(); } }
     if (down && e.code === "KeyR" && ents[0]) reload(ents[0]);
+    if (e.code === "KeyC" && down && !e.repeat) { input.crouch = !input.crouch; e.preventDefault(); return; } if (e.code === "ControlLeft" || e.code === "ControlRight") { input.ctrl = down; e.preventDefault(); return; }
     const dg = /^(Digit|Numpad)([1-5])$/.exec(e.code); if (down && dg && !e.repeat) { pickSlot(+dg[2]); e.preventDefault(); return; }
     if (down && (e.code === "Space" || e.code === "KeyQ") && ents[0] && ents[0].W.melee && stage === "play") { dash(ents[0]); e.preventDefault(); return; }
     if (input.fp && (e.code === "ArrowLeft" || e.code === "ArrowRight")) { input.k[e.code === "ArrowLeft" ? "tl" : "tr"] = down; input.k.left = input.k.left && e.code !== "ArrowLeft" ? input.k.left : (e.code === "ArrowLeft" ? false : input.k.left); e.preventDefault(); return; }
@@ -667,6 +678,7 @@ const Arena = (() => {
     if (input.joy && e.pointerId === input.joy.id) { input.joy = null; if (overlay) { const j = overlay.querySelector(".joy"); j.style.left = "18px"; j.style.top = "auto"; j.style.bottom = "60px"; j.querySelector("i").style.transform = ""; } } }
   function bindTouchButtons() { const f = overlay.querySelector(".tfire"), r = overlay.querySelector(".trel");
     f.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); input.touch = true; input.tfire = true; audio(); }); for (const ev of ["pointerup", "pointercancel", "pointerleave"]) f.addEventListener(ev, () => { input.tfire = false; });
+    overlay.querySelector(".tduck").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); input.crouch = !input.crouch; });
     overlay.querySelector(".tads").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); input.ads = !input.ads; });
     r.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if (!ents[0]) return; if (ents[0].W.melee) dash(ents[0]); else reload(ents[0]); }); }
   const noCtx = e => { if (active) e.preventDefault(); };
@@ -697,7 +709,8 @@ const Arena = (() => {
         if (k.left || ext.left) mx--; if (k.right || ext.right) mx++; if (k.up || ext.up) mz--; if (k.down || ext.down) mz++; if (input.joy) { mx += input.joy.v[0]; mz += input.joy.v[1]; }
         if (input.fp && (mx || mz)) { const f = -mz, s = mx, sy = Math.sin(me.yaw), cy = Math.cos(me.yaw); mx = sy * f - cy * s; mz = cy * f + sy * s; }
         const firing = input.fire || input.tfire || (k.fire && !me.W.melee), sprint = k.sprint && !firing;
-        const sp = me.W.speed * (sprint ? 1.35 : 1) * (firing && !me.W.melee ? .85 : 1) * (input.ads ? .65 : 1);
+        me.crouch = !!(input.crouch || input.ctrl) && me.dashT <= 0; overlay && overlay.classList.toggle("crouched", me.crouch);
+        const sp = me.W.speed * (sprint && !me.crouch ? 1.35 : 1) * (firing && !me.W.melee ? .85 : 1) * (input.ads ? .65 : 1) * (me.crouch ? .5 : 1);
         if (me.dashT > 0) { const dx = (mx || mz) ? mx : Math.sin(me.yaw), dz = (mx || mz) ? mz : Math.cos(me.yaw); me.moving = move(me, dx, dz, sp * 3.2, dt); } else me.moving = move(me, mx, mz, sp, dt);
         let want = me.yaw;
         if (!input.fp) { if (!input.touch && input.mouse) { ray.setFromCamera(input.mouse, cam); if (ray.ray.intersectPlane(plane, tmp)) want = Math.atan2(tmp.x - me.x, tmp.z - me.z); }
@@ -714,7 +727,8 @@ const Arena = (() => {
         e.gun.visible = true; g.position.set(e.x, 0, e.z); g.rotation.y = e.yaw; e.ph += dt * (e.moving ? (e.dashT > 0 ? 22 : 11) : 0); u.legL.rotation.x = Math.sin(e.ph) * .7 * (e.moving ? 1 : 0); u.legR.rotation.x = -u.legL.rotation.x;
         if (e.W.melee) poseBlade(e, t); else { u.armR.rotation.set(-1.45, 0, -.05); u.armL.rotation.set(-1.35, 0, .55); if (u.elbowR) { u.elbowR.rotation.x = -.15; u.elbowL.rotation.x = -.35; } }
         if (typeof Avatar !== "undefined" && Avatar && u.modern) Avatar.animate(g, dt, e.moving);
-        g.position.y = e.moving ? Math.abs(Math.sin(e.ph)) * .05 : 0; if (!e.W.melee) e.gun.position.z = .12 - (e.cd > 0 && e.flashT > 0 ? .04 : 0);
+        g.position.y = e.moving ? Math.abs(Math.sin(e.ph)) * .05 : 0;
+        e.crouchK = (e.crouchK || 0) + ((e.crouch ? 1 : 0) - (e.crouchK || 0)) * Math.min(1, dt * 10); if (e.crouchK > .02) { const k = e.crouchK; u.legL.rotation.x = -1.3 * k + u.legL.rotation.x * .3; u.legR.rotation.x = -1.1 * k + u.legR.rotation.x * .3; if (u.kneeL) { u.kneeL.rotation.x = 2.0 * k; u.kneeR.rotation.x = 1.8 * k; } g.position.y -= .36 * k; } if (!e.W.melee) e.gun.position.z = .12 - (e.cd > 0 && e.flashT > 0 ? .04 : 0);
         e.fg.scale.x = Math.max(.001, e.hp / e.maxHp); e.fg.position.x = -.44 * (1 - e.fg.scale.x); e.fg.material.color.setHex(e.hp > e.maxHp * .5 ? 0x39ff88 : e.hp > e.maxHp * .25 ? 0xffc83d : 0xff4d4d);
         e.ag.visible = e.armor > 0; e.ag.scale.x = Math.max(.001, e.armor / 100); e.ag.position.x = -.44 * (1 - e.ag.scale.x); e.vest.visible = e.armor > 0 && e.alive; e.vest.material.opacity = .45 + e.armor / 200; e.vest.material.emissiveIntensity = .4 + Math.sin(t * 5) * .2;
         e.hpBar.visible = !(input.fp && !e.isBot); e.hpBar.quaternion.copy(cam.quaternion); const pw = g.getWorldQuaternion(new THREE.Quaternion()).invert(); e.hpBar.quaternion.premultiply(pw); }
@@ -724,7 +738,7 @@ const Arena = (() => {
     // camera: first person, or angled top-down leaning toward the aim
     const me = ents[0], portrait = h > w, inMatch = stage === "play" || stage === "end" || stage === "pause";
     if (input.fp && me && inMatch) {
-      cam.rotation.order = "YXZ"; const eye = me.alive ? 1.62 : 2.6; input.kick = (input.kick || 0) * Math.max(0, 1 - dt * 9); cam.position.set(me.x, eye + (me.moving ? Math.abs(Math.sin(me.ph)) * .035 : 0), me.z); cam.rotation.set(input.pitch + input.kick, me.yaw + Math.PI, 0);
+      cam.rotation.order = "YXZ"; me.crouchK = (me.crouchK || 0) + ((me.crouch ? 1 : 0) - (me.crouchK || 0)) * Math.min(1, dt * 10); const eye = me.alive ? 1.62 - .62 * me.crouchK : 2.6; input.kick = (input.kick || 0) * Math.max(0, 1 - dt * 9); cam.position.set(me.x, eye + (me.moving ? Math.abs(Math.sin(me.ph)) * .035 : 0), me.z); cam.rotation.set(input.pitch + input.kick, me.yaw + Math.PI, 0);
       shake = Math.max(0, shake - dt * .9); cam.rotation.x += (rnd() - .5) * shake * .15; cam.rotation.y += (rnd() - .5) * shake * .15;
       cam.aspect = w / h; cam.near = .05;
       if (vm) { vm.visible = me.alive; const u = vm.userData; u.kick = Math.max(0, u.kick - dt * .9); u.adsK += ((input.ads && !me.W.melee ? 1 : 0) - u.adsK) * Math.min(1, dt * 12);
@@ -752,5 +766,5 @@ const Arena = (() => {
     addEventListener("keydown", kd, true); addEventListener("keyup", ku, true); addEventListener("pointermove", onMove); c.cv.addEventListener("pointerdown", onDown); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp); c.cv.addEventListener("contextmenu", noCtx); c.cv.addEventListener("wheel", onWheel, {passive: false}); }
   function stop() { active = false; if (!ctx) return; removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("pointermove", onMove); ctx.cv.removeEventListener("pointerdown", onDown); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp); ctx.cv.removeEventListener("contextmenu", noCtx); ctx.cv.removeEventListener("wheel", onWheel);
     if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} ctx.cv.style.cursor = ""; if (overlay) overlay.remove(); overlay = null; if (stage === "play" || stage === "pause" || stage === "end") stage = "menu"; }
-  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length};
+  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length};
 })();
