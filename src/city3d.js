@@ -22,7 +22,7 @@ const City = (() => {
   const tileOf = (x, z) => [Math.floor(x + COLS / 2), Math.floor(z + ROWS / 2)];
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .8, metalness: .05}, o || {}));
   const B = (c, o) => new THREE.MeshBasicMaterial(Object.assign({color: c}, o || {}));
-  let grade = null, blinkers = [], clocks = [], lightsets = [], boats = [], composer = null, bloom = null;
+  let grade = null, bcam = null, blinkers = [], clocks = [], lightsets = [], boats = [], composer = null, bloom = null;
   let renderer, cv, host, raf = 0, clock, scene, cam, camPos, player, grid, keys = {}, path = [], npcs = [], cars = [], beams = [], palms = [], signs = [], bangs = {}, near = null;
   let mode = "city", room = null, roomScene = null, roomCam = null, idle = 0, intro = 1.6, needBuild = true;
   let P = (() => { try { return JSON.parse(localStorage.getItem("hq-city")) || null; } catch (e) { return null; } })() || {x: wx(11), z: wz(14), yaw: Math.PI};
@@ -453,10 +453,12 @@ const City = (() => {
     const w = cv.clientWidth, h = cv.clientHeight, pr = renderer.getPixelRatio();
     if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) renderer.setSize(w, h, false);
     if (mode === "arena") {
-      const r = Arena.frame(dt, w, h); if (grade) { grade.enabled = true; grade.uniforms.warm.value = .6; grade.uniforms.time.value = t; } renderer.toneMappingExposure = 1.0;
+      const r = Arena.frame(dt, w, h); if (grade) { grade.enabled = true; grade.uniforms.warm.value = r.bodycam ? .25 : .6; grade.uniforms.time.value = t; } renderer.toneMappingExposure = r.nv ? 1.6 : 1.0;
+      if (bcam) { bcam.enabled = !!(r.bodycam || r.nv); bcam.uniforms.on.value = r.bodycam ? 1 : 0; bcam.uniforms.nv.value = r.nv ? 1 : 0; bcam.uniforms.time.value = t; bcam.uniforms.aspect.value = w / Math.max(1, h); }
       if (composer) { composer.passes[0].scene = r.scene; composer.passes[0].camera = r.cam; if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(r.scene, r.cam);
       raf = requestAnimationFrame(loop); return;
     }
+    if (bcam) bcam.enabled = false;
     if (mode === "room") { if (grade) { grade.enabled = true; grade.uniforms.warm.value = .45; grade.uniforms.time.value = t; } renderer.toneMappingExposure = 1.05;
       const sc = roomScene; sc.userData.t += dt; const tt = sc.userData.t, cp = sc.userData.cam || [[6.5, 3.4, 6.4], [2.4, 1.3, -1.2]];
       const wide = w > 640, shift = wide ? 0 : -1.4;
@@ -535,6 +537,18 @@ const City = (() => {
         "void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb; float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,1.0+.08*amount); col=(col-.5)*(1.0+.14*amount)+.5;" +
         "col*=mix(vec3(1.0),vec3(1.06,1.0,.9),warm*amount); col=mix(col, col*vec3(.92,.97,1.08), (1.0-l)*.35*amount); vec2 d=vUv-.5; col*=1.0-dot(d,d)*.85*amount; col+=(h(vUv*vec2(1920.,1080.)+time)-.5)*.035*amount; gl_FragColor=vec4(col,c.a); }"});
     grade.enabled = false; composer.addPass(grade);
+    /* bodycam lens: barrel distortion, edge colour fringing and blur, oval lens vignette, sensor grain; optional night vision */
+    bcam = new THREE.ShaderPass({uniforms: {tDiffuse: {value: null}, on: {value: 1}, nv: {value: 0}, time: {value: 0}, aspect: {value: 1.6}},
+      vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+      fragmentShader: "uniform sampler2D tDiffuse; uniform float on, nv, time, aspect; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }" +
+        "void main(){ vec2 c=vUv-.5; c.x*=aspect; float r2=dot(c,c); vec2 d=c*(1.0-.14*on*r2-.05*on*r2*r2); d.x/=aspect; vec2 u=d+.5;" +
+        "float ca=.012*on*r2; vec2 dir=u-.5; vec3 col=vec3(texture2D(tDiffuse,u+dir*ca).r, texture2D(tDiffuse,u).g, texture2D(tDiffuse,u-dir*ca).b);" +
+        "float e=smoothstep(.22,.55,length(vUv-.5)*1.4)*on; vec3 bl=(texture2D(tDiffuse,u+vec2(.005,0.)).rgb+texture2D(tDiffuse,u-vec2(.005,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,.006)).rgb+texture2D(tDiffuse,u-vec2(0.,.006)).rgb)*.25; col=mix(col,bl,e*.85);" +
+        "float ov=length((vUv-.5)*vec2(1.0,1.08)); col*=mix(1.0, smoothstep(.63,.40,ov)*.97+.03*smoothstep(.75,.6,ov), on); col+=on*vec3(.11,.06,.02)*smoothstep(.38,.52,ov)*(1.0-smoothstep(.52,.64,ov));" +
+        "float l=dot(col,vec3(.299,.587,.114)); col=mix(col, (mix(vec3(l),col,.8)-.5)*1.08+.52, on*.9); col+=on*(h(vUv*vec2(1280.,720.)+fract(time))-.5)*.055; col*=1.0-on*.04*step(.5,fract(vUv.y*240.0+time*3.0));" +
+        "if(nv>.5){ float L=pow(clamp(dot(col,vec3(.3,.59,.11))*3.4,0.,1.),.75); col=vec3(.22,1.0,.32)*L+(h(vUv*vec2(900.,600.)+fract(time*1.7))-.5)*.2; col*=smoothstep(.62,.36,length((vUv-.5)*vec2(aspect*.62,1.0))); }" +
+        "if(u.x<0.||u.x>1.||u.y<0.||u.y>1.) col=vec3(0.); gl_FragColor=vec4(col,1.0); }"});
+    bcam.enabled = false; composer.addPass(bcam);
   }
   /* ---------- mount ---------- */
   function mount() {
