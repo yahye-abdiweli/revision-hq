@@ -104,7 +104,7 @@ const Avatar = (() => {
     for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(0,0,0,${r() * .06})`; g.fillRect(r() * 256, r() * 256, 2, 2); }
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; return (camoCache[k] = t); }
   function soldier(opt) {
-    opt = opt || {}; const team = opt.team || "blue", tc = team === "blue" ? 0x2f7dff : 0xe0352b;
+    opt = opt || {}; const team = opt.team || "blue", tc = opt.tc != null ? opt.tc : team === "blue" ? 0x2f7dff : 0xe0352b;
     const g = new THREE.Group(), camo = new THREE.MeshStandardMaterial({map: camoTex("#a8916a", ["#7d6a48", "#5a5236", "#c8b48a"]), roughness: .95}), camoD = new THREE.MeshStandardMaterial({map: camoTex("#8f7b58", ["#6b5a3c", "#4d462e", "#b09a72"]), roughness: .95});
     const vest = mat(opt.vest || 0x6b6548, {roughness: .85}), vestD = mat(shade(opt.vest || 0x6b6548, .75), {roughness: .85}), boot = mat(0x3a3226, {roughness: .7}), glove = mat(0x2a2620, {roughness: .8}), skin = mat(opt.skin || 0x9c6b4a, {roughness: .6});
     const helm = mat(opt.helm || 0x6f6a4e, {roughness: .75}), black = mat(0x16171a, {roughness: .5, metalness: .3}), teamM = mat(tc, {roughness: .5, emissive: tc, emissiveIntensity: .25});
