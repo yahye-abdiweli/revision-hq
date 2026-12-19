@@ -284,7 +284,7 @@ const Arena = (() => {
     overlay.innerHTML = `<div class="vig"></div><div class="xh"></div><div class="hitm"></div><div class="ban"></div><div class="feed"></div>
       <div class="score"><span class="bl">YOU <b class="k0">0</b></span><small>FIRST TO ${FIRST_TO}</small><span class="rd"><b class="k1">0</b> BOT</span></div>
       <div class="hp"><b class="hpn">100</b><i><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
-      <div class="help">WASD move · mouse aim · hold click to fire · R reload · Shift sprint · Esc menu</div>
+      <div class="help">WASD move · mouse aim · hold click to fire · R reload · Shift sprint · Esc menu · F full screen</div>
       <div class="joy"><i></i></div><button class="tfire">FIRE</button><button class="trel">R</button>
       <button class="ab x back" data-a="city">← City</button><button class="ab x mute" data-a="mute">${opts.mute ? "Sound off" : "Sound on"}</button><div class="menuwrap"></div>`;
     overlay.addEventListener("click", onClick); bindTouchButtons(); renderMenu();

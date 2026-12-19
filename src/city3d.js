@@ -414,11 +414,30 @@ const City = (() => {
         const [sc, sr] = tileOf(P.x, P.z); if (b) { path = bfs(sc, sr, b.dc, b.ar); path.push([b.dc, b.dr]); } else path = solid(tc, tr) ? [] : bfs(sc, sr, tc, tr); cv.focus({preventScroll: true}); });
     }
     if (needBuild) { build(); setupComposer(); }
-    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div>`; host.prepend(cv);
+    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button>`; host.prepend(cv);
+    host.classList.toggle("fs", fsOn); fsBtn();
     overlays(); if (mode === "arena" && Arena) Arena.attach(host); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
   }
   function refresh() { overlays(); }
+  /* ---------- full screen (the map only) ---------- */
+  let fsOn = false;
+  const nativeFS = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function fsBtn() { const b = host && host.querySelector(".ov-fs"); if (!b) return; b.textContent = fsOn ? "✕" : "⛶"; b.title = fsOn ? "Exit full screen (Esc or F)" : "Full screen (F)"; b.setAttribute("aria-label", b.title); }
+  function setFS(on) {
+    host = document.getElementById("townHost"); if (!host) return; fsOn = on == null ? !fsOn : on;
+    host.classList.toggle("fs", fsOn); document.body.classList.toggle("cityfs-on", fsOn);
+    if (fsOn) { const req = host.requestFullscreen || host.webkitRequestFullscreen; try { const pr = req && req.call(host); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+    else if (nativeFS()) { try { const pr = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+    fsBtn(); if (cv) cv.focus({preventScroll: true});
+  }
+  for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { if (!nativeFS() && fsOn) { fsOn = false; if (host) host.classList.remove("fs"); document.body.classList.remove("cityfs-on"); fsBtn(); } });
+  addEventListener("keydown", e => {
+    if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
+    if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (e.key === "Escape" && fsOn) { setFS(false); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest(".ov-fs")) { setFS(); return; }
     if (e.target.id === "exitRoom") { exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-go") && near) { const b = near; path = []; P.x = wx(b.dc); P.z = wz(b.dr); enter(b); }
   });
@@ -428,5 +447,5 @@ const City = (() => {
   addEventListener("keyup", e => { if (KM[e.code]) keys[KM[e.code]] = false; });
   document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button[data-dir]"); if (b) { e.preventDefault(); keys[b.dataset.dir] = true; } });
   for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { for (const d of ["up", "down", "left", "right"]) keys[d] = false; });
-  return {mount, refresh, rebuild() { needBuild = true; }, _enter(id) { const b = BLD.find(x => x.id === id); if (b) enter(b); }};
+  return {setFS, get fullscreen() { return fsOn; }, mount, refresh, rebuild() { needBuild = true; }, _enter(id) { const b = BLD.find(x => x.id === id); if (b) enter(b); }};
 })();
