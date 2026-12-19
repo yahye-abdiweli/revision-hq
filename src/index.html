@@ -362,6 +362,9 @@ async function saveCfg(c) {
   S.cfg = c; render();
   try { await S.db.doc("config/main").set(c); const m = $("s_msg"); if (m) { m.textContent = "Saved."; m.className = "small done"; } } catch (e) { toast("Couldn't save settings."); }
 }
+/* radio beep on the top tabs */
+let beepAC = null; document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#tabs button, .shoptabs button"); if (!b) return; try { beepAC = beepAC || new (window.AudioContext || window.webkitAudioContext)(); if (beepAC.state === "suspended") beepAC.resume(); const a = beepAC, t = a.currentTime, g = a.createGain(), f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2000; f.Q.value = 1.4; f.connect(g); g.connect(a.destination);
+  for (const [hz, at] of [[1250, 0], [1880, .055]]) { const o = a.createOscillator(); o.type = "square"; o.frequency.value = hz; o.connect(f); o.start(t + at); o.stop(t + at + .045); } g.gain.setValueAtTime(.045, t); g.gain.setValueAtTime(.045, t + .1); g.gain.exponentialRampToValueAtTime(.0001, t + .12); } catch (er) {} }, true);
 addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t && t !== S.tab) { S.tab = t; render(); } });
 
 /* ---------- data ---------- */
