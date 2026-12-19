@@ -219,16 +219,47 @@ const RoomArt = (() => {
     for (let i = 0; i < 3; i++) { box(s, W - 2, .05, .2, glow(0xe9f6ff, 1.8), 0, H - .03, -2.5 + i * 2.5); }
     const list = SHOP.filter(x => x.cat === "garage" && (isShop || owned(x.id)));
     list.forEach((x, i) => { const k = ctx.car(x.color); k.scale.setScalar(2.4); k.position.set(-3.8 + i * 2.6, isShop ? 0 : (i === 0 ? 1.36 : 0), isShop ? .6 : (i === 0 ? -2.6 : 1.2)); if (!isShop && i === 0) k.position.x = 1.6; k.rotation.y = isShop ? .45 : Math.PI / 2; s.add(k);
-      if (isShop) canvasPlane(s, 1.4, .35, 256, 64, (g) => { g.fillStyle = "#1a1733"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#ffd23f"; g.font = "700 26px Arial"; g.fillText(`${x.name}  ${x.price}c`, 10, 42); }, -3.8 + i * 2.6, .2, 2.2, 0, true); });
+      if (isShop) canvasPlane(s, 1.4, .35, 256, 64, (g) => { g.fillStyle = "#1a1733"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#ffd23f"; g.font = "700 26px Arial"; g.fillText(`${x.name}  ${fmtC(x.price)}`, 10, 42); }, -3.8 + i * 2.6, .2, 2.2, 0, true); });
     if (!list.length) { const k = ctx.car(0x555566); k.scale.setScalar(2.4); k.position.set(1.6, 1.36, -2.6); k.rotation.y = Math.PI / 2; k.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .25; } }); s.add(k);
       neonWord(s, "YOUR FIRST CAR: 200 COINS", "#ffd23f", 0, 2.9, -D / 2 + .08, 0, 4); }
     if (isShop) { for (let i = 0; i < 3; i++) { const rack = new THREE.Group(); box(rack, 1.6, .04, .04, steel, 0, 1.6, 0); for (const x of [-.75, .75]) box(rack, .04, 1.6, .04, steel, x, .8, 0);
         SHOP.filter(x => x.cat === "wardrobe").forEach((w2, j) => { box(rack, .1, .8, .45, S(w2.color), -.55 + j * .37, 1.15, 0); }); rack.position.set(W / 2 - 1, 0, -2.4 + i * 1.6); rack.rotation.y = Math.PI / 2; s.add(rack); } }
     return {pos: [-.6, 0, 3.2], cam: [[6.4, 3.6, 6.4], [1.4, 1.2, -1.2]]};
   }
+  function library(s, ctx) {
+    shell(s, "#2f4a3a", floors.wood(), {panel: true, skirt: 0x6b4a32, ceil: 0xe9e2d0});
+    const wood = S(0x5a3a22, {roughness: .6}), green = glow(0x9dffb0, 1.2);
+    // floor-to-ceiling shelves on the back wall and two free-standing stacks
+    for (let i = 0; i < 4; i++) { const sh = shelfBooks(s, -4.4 + i * 2.35, -D / 2 + .3, 0, 6); sh.scale.y = 1.05; }
+    for (const x of [-4.6, 4.6]) shelfBooks(s, x, -.9, 0, 3);
+    // rolling ladder
+    const lad = new THREE.Group(); for (const x of [-.25, .25]) box(lad, .05, 3.9, .05, wood, x, 1.95, 0); for (let i = 0; i < 11; i++) box(lad, .5, .04, .05, wood, 0, .3 + i * .34, 0); lad.position.set(-1.1, 0, -D / 2 + .8); lad.rotation.x = -.18; s.add(lad);
+    // reading tables with green banker's lamps, open books and readers
+    for (const [x, z] of [[-2.2, 1.4], [2.2, 1.4]]) { box(s, 2.4, .08, 1.1, wood, x, .82, z); for (const [a, b] of [[-1.1, -.45], [1.1, -.45], [-1.1, .45], [1.1, .45]]) box(s, .07, .8, .07, wood, x + a, .4, z + b);
+      for (const dx of [-.6, .6]) { cyl(s, .06, .08, .03, S(0xc9a24a, {metalness: .7}), x + dx, .87, z - .25, 10); box(s, .02, .25, .02, S(0xc9a24a, {metalness: .7}), x + dx, 1, z - .25); const sh = box(s, .36, .1, .14, green, x + dx, 1.16, z - .22); const l = new THREE.PointLight(0xbfffd0, .35, 3, 2); l.position.set(x + dx, 1.05, z - .1); s.add(l); }
+      for (const dx of [-.6, .6]) { const pg = box(s, .4, .02, .28, S(0xf6f0e0), x + dx, .87, z + .1); pg.rotation.y = .1; }
+      for (const dz of [.95, -.95]) chair(s, x + (dz > 0 ? -.6 : .6), z + dz, dz > 0 ? Math.PI : 0, 0x3b5a46); }
+    seated(s, ctx.blocky, -2.8, 2.35, Math.PI, LOOKS[3]); seated(s, ctx.blocky, 2.8, .45, 0, LOOKS[1]);
+    // fireplace reading nook with armchairs
+    box(s, 2, 1.6, .5, S(0xd9cdb5), W / 2 - .3, .8, 2.4, Math.PI / 2); box(s, .9, .7, .1, S(0x1a1410), W / 2 - .56, .55, 2.4, Math.PI / 2); box(s, .7, .3, .05, glow(0xff8a3c, 2.4), W / 2 - .6, .4, 2.4, Math.PI / 2);
+    const fire = new THREE.PointLight(0xff8a3c, .9, 5, 2); fire.position.set(W / 2 - 1, .6, 2.4); s.add(fire); s.userData.fire = fire;
+    for (const z of [1.2, 3.6]) { box(s, .9, .45, .9, S(0x7a1f2b), W / 2 - 1.7, .35, z); box(s, .9, .8, .2, S(0x7a1f2b), W / 2 - 1.3, .8, z, Math.PI / 2); }
+    const rug = plane(s, 3, 3.4, S(0xffffff, {map: tex(256, 256, (g, w, h) => { g.fillStyle = "#5a1f2b"; g.fillRect(0, 0, w, h); g.strokeStyle = "#d9b26a"; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28); g.strokeRect(46, 46, w - 92, h - 92); }), roughness: 1}), W / 2 - 1.8, .012, 2.4); rug.rotation.x = -Math.PI / 2;
+    // reading board on the side wall: this month and the current book
+    const books = cfg().books || [], cur = books.find(b => !b.finished), mon = ds(new Date()).slice(0, 7), done = books.filter(b => b.finished && b.finished.slice(0, 7) === mon);
+    canvasPlane(s, 2.8, 1.6, 700, 400, (g, w, h) => { g.fillStyle = "#14231b"; g.fillRect(0, 0, w, h); g.fillStyle = "#ffd98a"; g.font = "700 44px Georgia,serif"; g.fillText("Reading this month", 34, 64);
+      g.fillStyle = "#e8f1e8"; g.font = "600 30px Georgia,serif"; g.fillText(`${done.length} finished · ${done.length ? "monthly goal met" : "goal: 1 book"}`, 34, 118);
+      done.slice(0, 3).forEach((b, i) => g.fillText("✓ " + String(b.title).slice(0, 34), 34, 168 + i * 40));
+      g.fillStyle = "#9fd9b0"; g.font = "italic 600 28px Georgia,serif"; g.fillText(cur ? "Now reading: " + String(cur.title).slice(0, 30) : "No book on the go. Start one →", 34, 310);
+      if (cur && cur.pages) { g.fillStyle = "#2c4a39"; g.fillRect(34, 336, w - 68, 24); g.fillStyle = "#ffd98a"; g.fillRect(34, 336, (w - 68) * Math.min(1, (cur.page || 0) / cur.pages), 24); } }, -W / 2 + .03, 2.4, 1.4, Math.PI / 2, true);
+    cityWindow(s, W / 2 - .03, 2.6, -1.4, 2.2, 2, -Math.PI / 2); wallClock(s, 0, 4.1, -D / 2 + .05);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(.25, 20, 14), S(0x2e86de, {roughness: .4})); globe.position.set(4.4, 1.35, 1.4); s.add(globe); cyl(s, .05, .2, 1.1, wood, 4.4, .55, 1.4, 10);
+    neonWord(s, "QUIET PLEASE", "#ffd98a", -W / 2 + .05, 3.8, -1, Math.PI / 2, 2.4); plant(s, -W / 2 + .6, 3.6, 1.3); plant(s, 1, 3.8, 1.1);
+    return {pos: [0, 0, 3.1], cam: [[6.4, 3.4, 6.4], [1.2, 1.4, -1.2]]};
+  }
   function build(b, ctx) {
     seed = 11 + b.id.length; const s = new THREE.Scene(); s.background = new THREE.Color(0x15122a);
-    const r = {lecture, gym, home, bank, kitchen: diner, hall, garage: (s2, c) => garage(s2, c, false), shop: (s2, c) => garage(s2, c, true)}[b.room](s, ctx);
+    const r = {lecture, library, gym, home, bank, kitchen: diner, hall, garage: (s2, c) => garage(s2, c, false), shop: (s2, c) => garage(s2, c, true)}[b.room](s, ctx);
     const me = ctx.blocky(ctx.shirt, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, {seed: 42, style: "fade", hood: true, cap: false, pack: false, phones: false, glasses: false, eye: 0x3a2a1a}); me.position.set(...r.pos); me.rotation.y = Math.PI; s.add(me);
     s.userData = {me, t: 0, cam: r.cam}; return s;
   }

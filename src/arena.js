@@ -35,7 +35,9 @@ const Arena = (() => {
   function loadOpts() { const d = {weapon: "ar", blade: "katana", diff: "normal", mute: false, w: 0, l: 0}; try { return Object.assign(d, JSON.parse(localStorage.getItem("hq-arena")) || {}); } catch (e) { return d; } }
   const saveOpts = () => { try { localStorage.setItem("hq-arena", JSON.stringify(Object.assign({}, opts, {mode: undefined}))); } catch (e) {} };
   const blades = () => opts.mode === "blades";
-  const D = () => DIFF[opts.diff] || DIFF.normal;
+  let round = 1, plus = 0;
+  const D = () => { const b = DIFF[opts.diff] || DIFF.normal; if (opts.diff !== "nightmare" || !plus) return b;
+    return Object.assign({}, b, {label: "Nightmare +" + plus, hp: b.hp + 25 * plus, react: b.react * Math.pow(.9, plus), err: b.err * Math.pow(.9, plus), spd: b.spd + .02 * plus}); };
 
   /* ---------- materials ---------- */
   const tex = (w, h, fn, rep) => { const c = document.createElement("canvas"); c.width = w; c.height = h; fn(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } t.userData = {c}; return t; };
@@ -128,7 +130,7 @@ const Arena = (() => {
     crowd.torso.instanceMatrix.needsUpdate = crowd.head.instanceMatrix.needsUpdate = crowd.arms.instanceMatrix.needsUpdate = true; }
   function drawBoard() { const c = board.userData.c || (board.userData.c = board.image); const g = c.getContext("2d"), w = c.width, h = c.height; g.fillStyle = "#06070c"; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 4) for (let y = 0; y < h; y += 4) { g.fillStyle = "rgba(255,255,255,.025)"; g.fillRect(x, y, 2, 2); }
-    g.textAlign = "center"; g.font = "900 34px 'Arial Black',Arial"; g.fillStyle = "#ffd23f"; g.fillText((blades() ? "BLADES · " : "GUNS · ") + "FIRST TO " + FIRST_TO, w / 2, 46);
+    g.textAlign = "center"; g.font = "900 34px 'Arial Black',Arial"; g.fillStyle = "#ffd23f"; g.fillText((blades() ? "BLADES" : "GUNS") + " · ROUND " + round, w / 2, 46);
     const a = ents[0] ? ents[0].kills : 0, b = ents[1] ? ents[1].kills : 0; g.font = "900 110px 'Arial Black',Arial"; g.fillStyle = "#4fb3ff"; g.fillText(a, w * .25, 170); g.fillStyle = "#ff5a5a"; g.fillText(b, w * .75, 170);
     g.fillStyle = "#fff"; g.font = "900 60px Arial"; g.fillText("–", w / 2, 160); g.font = "800 26px Arial"; g.fillStyle = "#cfd6e4"; g.fillText("YOU", w * .25, 222); g.fillText("BOT · " + D().label.toUpperCase(), w * .75, 222); board.needsUpdate = true; }
 
@@ -423,7 +425,7 @@ const Arena = (() => {
     if (!document.getElementById("arena-css")) { const st = document.createElement("style"); st.id = "arena-css"; document.head.appendChild(st); } document.getElementById("arena-css").textContent = css;
     overlay = document.createElement("div"); overlay.className = "ov-arena" + (input.touch ? " touch" : "") + (input.fp ? " fp" : ""); host.appendChild(overlay);
     overlay.innerHTML = `<div class="vig"></div><div class="xh"></div><div class="hitm"></div><div class="ban"></div><div class="feed"></div>
-      <div class="score"><span class="bl">YOU <b class="k0">0</b></span><small>FIRST TO ${FIRST_TO}</small><span class="rd"><b class="k1">0</b> BOT</span></div>
+      <div class="score"><span class="bl">YOU <b class="k0">0</b></span><small class="rnd">ROUND 1 · FIRST TO ${FIRST_TO}</small><span class="rd"><b class="k1">0</b> BOT</span></div>
       <div class="hp"><i class="ar"><em style="width:0"></em></i><b class="hpn">100</b><i class="hpi"><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
       <div class="timers"></div><div class="help"></div>
       <div class="joy"><i></i></div><button class="tfire">FIRE</button><button class="trel">R</button>
@@ -437,26 +439,33 @@ const Arena = (() => {
     const wp = list.map(W => `<button class="wp ${sel === W.id ? "on" : ""}" data-w="${W.id}">${W.name}<small><span class="st">${W.melee ? `<span>Damage</span><span>${W.dmg}</span><span>Swing</span><span>${W.swing}s</span><span>Reach</span><span>${W.range}</span><span>Speed</span><span>${W.speed}</span>` : `<span>Fire rate</span><span>${W.rate}/s</span><span>Damage</span><span>${W.dmg}${W.pellets ? "×" + W.pellets : ""}${W.splash ? " blast" : ""}</span><span>Mag</span><span>${W.mag}</span><span>Speed</span><span>${W.speed}</span>`}</span></small></button>`).join("");
     const df = Object.entries(DIFF).map(([k, v]) => `<button class="ab ${opts.diff === k ? "on" : "x"} ${k === "nightmare" ? "nm" : ""}" data-d="${k}">${v.label}</button>`).join("");
     const modeTag = blades() ? `<span class="mode bl">BLADES</span>` : `<span class="mode">GUNS</span>`;
-    let head = `<h2 class="ttl">1V1 ARENA${modeTag}</h2><div class="sub">You against a bot, first to ${FIRST_TO}. Medkits every 30 s, super armour drops from the sky every 40 s. Record: ${opts.w} won · ${opts.l} lost.${blades() ? " Blades: click to slash, Space to dash. Triple-tap S for guns." : ""}</div>`;
+    let head = `<h2 class="ttl">1V1 ARENA${modeTag}</h2>${round > 1 ? `<div class="sub">Round ${round} · ${D().label}</div>` : ""}<div class="sub">You against a bot, first to ${FIRST_TO}. Medkits every 30 s, super armour drops from the sky every 40 s. Record: ${opts.w} won · ${opts.l} lost.${blades() ? " Blades: click to slash, Space to dash. Triple-tap S for guns." : ""}</div>`;
     if (stage === "over") { const me = ents[0], bt = ents[1], won = me.kills > bt.kills, acc = me.shots ? Math.round(me.hits / me.shots * 100) : 0;
-      head = `<h2 class="ttl" style="color:${won ? "#ffd23f" : "#ff6b6b"}">${won ? "VICTORY" : "DEFEAT"}${modeTag}</h2><div class="sub">${me.kills} – ${bt.kills} against ${D().label.toLowerCase()} bot · ${me.W.melee ? "" : "accuracy " + acc + "% · "}damage ${me.dmg} · ${Math.round(time)}s. Record: ${opts.w} won · ${opts.l} lost.</div>`; }
+      head = `<h2 class="ttl" style="color:${won ? "#ffd23f" : "#ff6b6b"}">${won ? "VICTORY" : "DEFEAT"}${modeTag}</h2><div class="sub">Round ${round}: ${me.kills} – ${bt.kills} against the ${D().label.toLowerCase()} bot · ${me.W.melee ? "" : "accuracy " + acc + "% · "}damage ${me.dmg} · ${Math.round(time)}s. Record: ${opts.w} won · ${opts.l} lost.</div>`; }
     if (stage === "pause") head = `<h2 class="ttl">PAUSED${modeTag}</h2><div class="sub">You ${ents[0].kills} – ${ents[1].kills} Bot</div>`;
     mw.innerHTML = `<div class="menu"><div class="card">${head}<b>${blades() ? "Your blade" : "Your gun"}</b><div class="wps ${list.length > 4 ? "g6" : "g4"}">${wp}</div><b>Bot</b><div class="row dfs">${df}</div>
-      <div class="row" style="margin-top:12px">${stage === "pause" ? `<button class="ab g" data-a="resume">Resume</button>` : ""}<button class="ab g" data-a="start">${stage === "over" ? "Rematch" : stage === "pause" ? "Restart" : "Start match"}</button><button class="ab x" data-a="city">← Back to city</button></div>
+      <div class="row" style="margin-top:12px">${btns()}<button class="ab x" data-a="city">← Back to city</button></div>
       <div class="note">No XP or coins in here. XP only comes from real work.</div></div></div>`; }
+  function btns() { const won = stage === "over" && ents[0] && ents[0].kills > ents[1].kills, nd = nextDiffLabel();
+    if (stage === "pause") return `<button class="ab g" data-a="resume">Resume</button><button class="ab x" data-a="restart">Restart round</button>`;
+    if (stage === "over" && won) return `<button class="ab g" data-a="next">Next round ▶ <small>(${nd})</small></button>`;
+    if (stage === "over") return `<button class="ab g" data-a="restart">Rematch</button><button class="ab" data-a="next">Next round ▶ <small>(${nd})</small></button>`;
+    return `<button class="ab g" data-a="start">Start match</button>`; }
+  function nextDiffLabel() { const ks = Object.keys(DIFF), i = ks.indexOf(opts.diff); return i < ks.length - 1 ? DIFF[ks[i + 1]].label : "Nightmare +" + (plus + 1); }
+  function nextRound() { const ks = Object.keys(DIFF), i = ks.indexOf(opts.diff); if (i < ks.length - 1) opts.diff = ks[i + 1]; else plus++; round++; saveOpts(); startMatch(); }
   function toggleMode() { opts.mode = blades() ? "guns" : "blades"; for (const e of ents) scene.remove(e.g); ents = []; stage = "menu"; renderMenu(); helpText(); drawBoard(); banner(blades() ? "BLADES MODE" : "GUNS MODE", blades() ? "#ff4fa3" : "#ffd23f"); sfx("kill"); }
   function onClick(e) { const t = e.target.closest("[data-a],[data-w],[data-d],.ttl"); if (!t) return; e.stopPropagation(); audio();
     if (t.classList.contains("ttl")) { const now = performance.now(); titleTaps = titleTaps.filter(x => now - x < 800); titleTaps.push(now); if (titleTaps.length >= 3) { titleTaps = []; toggleMode(); } return; }
-    if (t.dataset.w) { if (blades()) opts.blade = t.dataset.w; else opts.weapon = t.dataset.w; saveOpts(); renderMenu(); return; } if (t.dataset.d) { opts.diff = t.dataset.d; saveOpts(); drawBoard(); renderMenu(); return; }
+    if (t.dataset.w) { if (blades()) opts.blade = t.dataset.w; else opts.weapon = t.dataset.w; saveOpts(); renderMenu(); return; } if (t.dataset.d) { opts.diff = t.dataset.d; plus = 0; saveOpts(); drawBoard(); renderMenu(); return; }
     const a = t.dataset.a; if (a === "city") { ctx.exit(); return; } if (a === "mute") { opts.mute = !opts.mute; saveOpts(); t.textContent = opts.mute ? "Sound off" : "Sound on"; return; } if (a === "cam") { setFP(!input.fp); return; }
-    if (a === "start") startMatch(); if (a === "resume") { stage = "play"; renderMenu(); } }
+    if (a === "start") { round = 1; plus = 0; startMatch(); } if (a === "restart") startMatch(); if (a === "next") nextRound(); if (a === "resume") { stage = "play"; renderMenu(); } }
   function startMatch() { for (const e of ents) scene.remove(e.g); ents = [fighter(false), fighter(true)]; spawn(ents[0], 0); spawn(ents[1], 1); time = 0; clearDrop(); medT = 10; dropT = 20; meds.forEach(m => m.visible = false);
     for (const r of rockets) scene.remove(r.g); rockets = []; buildVM(); stage = "play"; drawBoard(); renderMenu(); banner("FIGHT!", "#ffd23f"); }
   function feed(html) { const f = overlay && overlay.querySelector(".feed"); if (!f) return; const d = document.createElement("div"); d.innerHTML = html; f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); }
   function banner(txt, col) { const b = overlay && overlay.querySelector(".ban"); if (!b) return; b.textContent = txt; b.style.color = col; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); }
   function flash(sel) { const el = overlay && overlay.querySelector(sel); if (!el) return; el.classList.add("go"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("go"), sel === ".vig" ? 90 : 70); }
   function hudTick() { if (!overlay || !ents.length) return; const me = ents[0], q = s => overlay.querySelector(s);
-    q(".k0").textContent = ents[0].kills; q(".k1").textContent = ents[1].kills; q(".hpn").textContent = Math.max(0, Math.ceil(me.hp)) + (me.armor > 0 ? "  +" + Math.ceil(me.armor) : ""); const em = q(".hpi em"); em.style.width = Math.max(0, me.hp) + "%"; em.style.background = me.hp > 50 ? "" : me.hp > 25 ? "linear-gradient(#ffe066,#f5a623)" : "linear-gradient(#ff8a8a,#e03c31)";
+    q(".rnd").textContent = `ROUND ${round} · ${D().label.toUpperCase()}`; q(".k0").textContent = ents[0].kills; q(".k1").textContent = ents[1].kills; q(".hpn").textContent = Math.max(0, Math.ceil(me.hp)) + (me.armor > 0 ? "  +" + Math.ceil(me.armor) : ""); const em = q(".hpi em"); em.style.width = Math.max(0, me.hp) + "%"; em.style.background = me.hp > 50 ? "" : me.hp > 25 ? "linear-gradient(#ffe066,#f5a623)" : "linear-gradient(#ff8a8a,#e03c31)";
     q(".ar em").style.width = me.armor + "%"; q(".wn").textContent = me.W.name;
     if (me.W.melee) { q(".am").textContent = me.dashCd > 0 ? "DASH " + me.dashCd.toFixed(1) + "s" : "DASH READY"; q(".rel em").style.width = Math.round((1 - me.dashCd / 1.6) * 100) + "%"; }
     else { q(".am").textContent = me.rel > 0 ? "RELOADING" : me.W.spin && me.spin < 1 && (input.fire || input.tfire) ? "SPINNING UP" : `${me.mag} / ∞`; q(".rel em").style.width = me.rel > 0 ? Math.round((1 - me.rel / me.W.reload) * 100) + "%" : "0"; }
@@ -557,12 +566,12 @@ const Arena = (() => {
     return {scene, cam};
   }
 
-  function start(c) { ctx = c; active = true; stage = "menu"; opts.mode = "guns"; input = {k: {}, mouse: null, fire: false, joy: null, touch: matchMedia && matchMedia("(pointer: coarse)").matches, ext: c.keys, fp: false, pitch: 0};
+  function start(c) { ctx = c; active = true; stage = "menu"; opts.mode = "guns"; round = 1; plus = 0; input = {k: {}, mouse: null, fire: false, joy: null, touch: matchMedia && matchMedia("(pointer: coarse)").matches, ext: c.keys, fp: false, pitch: 0};
     if (!scene) { buildScene(); scene.add(cam); meds = MED.map(() => { const m = medkit.clone(); m.visible = false; scene.add(m); return m; }); }
     for (const e of ents) scene.remove(e.g); ents = []; time = 0; clearDrop(); drawBoard(); cam.userData.init = false;
     attach(c.host); c.cv.style.cursor = "none";
     addEventListener("keydown", kd, true); addEventListener("keyup", ku, true); addEventListener("pointermove", onMove); c.cv.addEventListener("pointerdown", onDown); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp); c.cv.addEventListener("contextmenu", noCtx); }
   function stop() { active = false; if (!ctx) return; removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("pointermove", onMove); ctx.cv.removeEventListener("pointerdown", onDown); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp); ctx.cv.removeEventListener("contextmenu", noCtx);
     if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} ctx.cv.style.cursor = ""; if (overlay) overlay.remove(); overlay = null; if (stage === "play" || stage === "pause" || stage === "end") stage = "menu"; }
-  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length};
+  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length};
 })();

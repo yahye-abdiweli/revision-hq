@@ -1,32 +1,56 @@
 /* Revision HQ: the town. XP and coins are worked out from the saved data, never stored,
    so they can't drift. Purchases are kept in config/main.purchases. */
+/* ---------- ECONOMY ----------
+   One coin is meant to feel like £1, so shop prices follow real-life ratios (a desk is ~£120, a first car ~£6k,
+   a hypercar ~£250k). Earning is calibrated so ONE FULLY COMPLETED REVISION DAY ≈ 300 coins:
+     4 uni blocks × 40 + 3 sleep rules × 12 + 4 health targets × 10 + money rule 15 + all-done bonus 60 ≈ 311.
+   So: furniture = a day or two of real work · first car ≈ 3–4 perfect weeks · the hypercar needs the big
+   life milestones (exams sat, dissertation in, graduation, job offer) on top. Games and errands pay nothing.
+   To rebalance, change the numbers in COIN / XP / MILESTONES / BOOK_REWARD below; nothing else needs editing. */
 const SHOP = [
-  {id: "desk", cat: "home", name: "Study desk", note: "Where the real work happens", price: 40, lvl: 1},
-  {id: "lamp", cat: "home", name: "Desk lamp", note: "Warm light for late blocks", price: 25, lvl: 1},
-  {id: "plant", cat: "home", name: "Plant", note: "Something alive in the room", price: 20, lvl: 1},
-  {id: "rug", cat: "home", name: "Rug", note: "", price: 35, lvl: 2},
-  {id: "shelf", cat: "home", name: "Bookshelf", note: "Fills with books as you level", price: 60, lvl: 2},
-  {id: "poster", cat: "home", name: "Graduation poster", note: "July 2027", price: 30, lvl: 2},
-  {id: "chair", cat: "home", name: "Armchair", note: "", price: 80, lvl: 3},
-  {id: "bed", cat: "home", name: "Better bed", note: "Bed by 23:00 feels better in this", price: 120, lvl: 3},
-  {id: "window", cat: "home", name: "Big window", note: "City view", price: 90, lvl: 4},
-  {id: "tv", cat: "home", name: "TV", note: "For rest days only", price: 150, lvl: 5},
-  {id: "car_hatch", cat: "garage", name: "Hatchback", note: "First car. Parks outside your garage.", price: 200, lvl: 2, color: 0x3a7bd5},
-  {id: "car_coupe", cat: "garage", name: "Sports coupe", note: "Red, two doors, loud.", price: 500, lvl: 4, color: 0xd63031},
-  {id: "car_ev", cat: "garage", name: "Electric saloon", note: "Silent and quick.", price: 800, lvl: 6, color: 0xdfe6e9},
-  {id: "car_hyper", cat: "garage", name: "Hypercar", note: "Carbon body, green trim.", price: 1500, lvl: 8, color: 0x00b894},
-  {id: "fit_hoodie", cat: "wardrobe", name: "Navy hoodie", note: "", price: 60, lvl: 1, color: 0x24345e},
+  {id: "desk", cat: "home", name: "Study desk", note: "Where the real work happens", price: 120, lvl: 1},
+  {id: "lamp", cat: "home", name: "Desk lamp", note: "Warm light for late blocks", price: 35, lvl: 1},
+  {id: "plant", cat: "home", name: "Plant", note: "Something alive in the room", price: 25, lvl: 1},
+  {id: "poster", cat: "home", name: "Graduation poster", note: "July 2027", price: 20, lvl: 1},
+  {id: "rug", cat: "home", name: "Rug", note: "", price: 90, lvl: 2},
+  {id: "shelf", cat: "home", name: "Bookshelf", note: "Fills with the books you finish", price: 80, lvl: 2},
+  {id: "chair", cat: "home", name: "Armchair", note: "", price: 250, lvl: 3},
+  {id: "tv", cat: "home", name: "TV", note: "For rest days only", price: 450, lvl: 4},
+  {id: "bed", cat: "home", name: "Better bed", note: "Bed by 23:00 feels better in this", price: 600, lvl: 4},
+  {id: "window", cat: "home", name: "Floor-to-ceiling window", note: "City view", price: 1500, lvl: 6},
+  {id: "car_hatch", cat: "garage", name: "Hatchback", note: "First car. Parks outside your garage.", price: 6000, lvl: 5, color: 0x3a7bd5},
+  {id: "car_coupe", cat: "garage", name: "Sports coupe", note: "Red, two doors, loud.", price: 22000, lvl: 9, color: 0xd63031},
+  {id: "car_ev", cat: "garage", name: "Electric saloon", note: "Silent and quick.", price: 38000, lvl: 12, color: 0xdfe6e9},
+  {id: "car_hyper", cat: "garage", name: "Hypercar", note: "Carbon body, green trim. Graduation money.", price: 250000, lvl: 18, color: 0x00b894},
+  {id: "fit_hoodie", cat: "wardrobe", name: "Navy hoodie", note: "", price: 45, lvl: 1, color: 0x24345e},
   {id: "fit_varsity", cat: "wardrobe", name: "Varsity jacket", note: "", price: 140, lvl: 2, color: 0x7d1f2b},
-  {id: "fit_suit", cat: "wardrobe", name: "Interview suit", note: "For grad-scheme season", price: 300, lvl: 4, color: 0x1d1d24},
-  {id: "fit_gold", cat: "wardrobe", name: "Gold tracksuit", note: "Earned, not bought", price: 600, lvl: 6, color: 0xd4a017},
-  {id: "palms", cat: "city", name: "Palm boulevard", note: "More palms along the main road", price: 120, lvl: 2},
-  {id: "gym_rack", cat: "city", name: "Gym: squat rack", note: "", price: 100, lvl: 3},
-  {id: "billboard", cat: "city", name: "Your own billboard", note: "Shows your weight goal over the bay", price: 150, lvl: 3},
-  {id: "uni_wing", cat: "city", name: "Uni tower: new wing", note: "", price: 200, lvl: 5},
-  {id: "fountain", cat: "city", name: "Plaza fountain", note: "", price: 250, lvl: 6}
+  {id: "fit_suit", cat: "wardrobe", name: "Interview suit", note: "For grad-scheme season", price: 380, lvl: 4, color: 0x1d1d24},
+  {id: "fit_gold", cat: "wardrobe", name: "Gold tracksuit", note: "Earned, not bought", price: 2500, lvl: 8, color: 0xd4a017},
+  {id: "palms", cat: "city", name: "Palm boulevard", note: "More palms along the main road", price: 800, lvl: 3},
+  {id: "gym_rack", cat: "city", name: "Gym: squat rack", note: "", price: 1200, lvl: 4},
+  {id: "billboard", cat: "city", name: "Your own billboard", note: "Shows your weight goal over the bay", price: 3500, lvl: 6},
+  {id: "fountain", cat: "city", name: "Plaza fountain", note: "", price: 6000, lvl: 8},
+  {id: "uni_wing", cat: "city", name: "Uni tower: new wing", note: "", price: 25000, lvl: 11}
 ];
 const XP = {uni: 30, rules: 10, health: 10, money: 5, allDone: 50, perStudyMin: 1 / 3, studyCap: 40, scoreCap: 60, mock: 100, mockFirst: 100};
-const COIN = {uni: 10, rules: 5, health: 5, money: 3, allDone: 20, mock: 50};
+const COIN = {uni: 40, rules: 12, health: 10, money: 15, allDone: 60, mock: 250};
+// Big one-off rewards. Ticked in the Bank (config/main.milestones = [{id, date}]).
+const MILESTONES = [
+  {id: "ec3623", name: "Sat the EC3623 exam (13 Jan)", coins: 3000, xp: 1000},
+  {id: "ec3613", name: "Sat the EC3613 exam (20 Jan)", coins: 3000, xp: 1000},
+  {id: "ec3617", name: "Submitted EC3617 coursework (27 Jan)", coins: 3000, xp: 1000},
+  {id: "diss", name: "Submitted the dissertation (14 Apr)", coins: 10000, xp: 3000},
+  {id: "finals", name: "Finished every final exam", coins: 15000, xp: 3000},
+  {id: "first", name: "Got a First", coins: 60000, xp: 8000},
+  {id: "offer", name: "Signed a graduate job offer", coins: 75000, xp: 8000},
+  {id: "grad", name: "Graduated (July 2027)", coins: 50000, xp: 6000}
+];
+// Reading: the first book finished in a calendar month, then each extra book that month.
+const BOOK_REWARD = {first: {coins: 500, xp: 400}, extra: {coins: 300, xp: 250}};
+const fmtC = n => Math.round(n).toLocaleString("en-GB");
+function bookRewards(books) { const byMonth = {}; let xp = 0, coins = 0; const per = [];
+  for (const b of (books || []).filter(b => b.finished).sort((a, c) => a.finished < c.finished ? -1 : 1)) { const m = b.finished.slice(0, 7); const r = byMonth[m] ? BOOK_REWARD.extra : BOOK_REWARD.first; byMonth[m] = (byMonth[m] || 0) + 1; xp += r.xp; coins += r.coins; per.push({b, r, month: m}); }
+  return {xp, coins, byMonth, per}; }
 
 function economy() {
   const start = cfg().start || ds(new Date()), today = ds(new Date());
@@ -49,6 +73,8 @@ function economy() {
     else if (d < today) streak = 0;
     xp += dx; coins += dc; log[d] = {xp: dx, coins: dc};
   }
+  for (const m of (cfg().milestones || [])) { const M = MILESTONES.find(x => x.id === m.id); if (M) { xp += M.xp; coins += M.coins; } }
+  const br = bookRewards(cfg().books); xp += br.xp; coins += br.coins;
   const spent = (cfg().purchases || []).reduce((t, p) => t + ((SHOP.find(s => s.id === p.id) || {}).price || 0), 0);
   const level = Math.floor((Math.sqrt(1 + 8 * xp / 100) - 1) / 2) + 1;
   const base = 100 * (level - 1) * level / 2, next = 100 * level * (level + 1) / 2;
@@ -63,7 +89,7 @@ function vTown() {
   if (typeof City !== "undefined" && City) return `<div id="townHost" class="cityhost"></div>
     <div class="pad"><button data-dir="up" aria-label="Up">▲</button><button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
     <p class="small muted">Walk with WASD or the arrow keys, or tap a building to walk there. Walk into a door to go inside, or press 1 Uni · 2 Gym · 3 Diner · 4 Arena to teleport straight in. L leaves, F is full screen. A yellow "!" means something there is still open today. Leave it idle and the camera drifts around the city. XP: uni item ${XP.uni} · rule ${XP.rules} · health ${XP.health} · all done ${XP.allDone} · study 1 per 3 min (max ${XP.studyCap}/day) · mock sit ${XP.mock}, +${XP.mockFirst} for 70%+. Misses earn nothing; nothing is taken away.</p>`;
-  return `<div class="hud"><b>Level ${e.level}</b><div class="xpbar"><div style="width:${Math.round(e.into / e.need * 100)}%"></div></div><span class="small">${e.into}/${e.need} XP</span><span>🪙 <b>${e.coins}</b></span><span class="small">🔥 bed streak ${e.streak}</span></div>
+  return `<div class="hud"><b>Level ${e.level}</b><div class="xpbar"><div style="width:${Math.round(e.into / e.need * 100)}%"></div></div><span class="small">${e.into}/${e.need} XP</span><span>🪙 <b>${fmtC(e.coins)}</b></span><span class="small">🔥 bed streak ${e.streak}</span></div>
     <p class="small">Today's quests: <b>${done}/${items.length}</b> done${items.length && done === items.length ? " · bonus earned" : ""}. <span class="muted">Walk with the arrow keys or WASD, or tap where to go. Walk into a door to go in. "!" marks a building with something still open.</span></p>
     <div id="townHost"></div>
     <div class="pad"><button data-dir="up" aria-label="Up">▲</button><button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
@@ -239,7 +265,7 @@ function vHome() {
     ${has("chair") ? `<rect x="250" y="190" width="70" height="40" rx="10" fill="#6b9e5e" stroke="#3b2f2a" stroke-width="2"/><rect x="250" y="165" width="70" height="30" rx="8" fill="#6b9e5e" stroke="#3b2f2a" stroke-width="2"/>` : ""}
     ${has("tv") ? `<rect x="200" y="40" width="0" height="0"/><rect x="480" y="60" width="90" height="55" fill="#222" stroke="#000" stroke-width="3"/>` : ""}
   </svg>`;
-  return `<h2>Home</h2>${room}<p class="small muted">Buy furniture in the Shop. You have 🪙 ${e.coins}.</p>
+  return `<h2>Home</h2>${room}<p class="small muted">Buy furniture in the Shop. You have 🪙 ${fmtC(e.coins)}.</p>
     <h2>Sleep and caffeine</h2>${items.map(it => { const st = statusOf(it, S.date); return `<div class="item"><div class="txt">${esc(it.text)}</div><span class="st ${st.s || "open"}">${st.s === "done" ? "Done" : st.s === "missed" ? "Missed" : "Open"}</span><button class="sm" data-set="done" data-id="${esc(it.id)}">Done</button><button class="sm" data-set="missed" data-id="${esc(it.id)}">Missed</button>${st.s === "missed" ? `<div class="reason"><input id="r_${esc(it.id)}" placeholder="What happened? (required)" value="${esc(st.reason)}"><button class="sm" data-reason="${esc(it.id)}">Save reason</button></div>` : ""}</div>`; }).join("")}
     <p class="small">Bed streak: ${e.streak} night${e.streak === 1 ? "" : "s"} (best ${e.best}).</p>`;
 }
@@ -247,15 +273,27 @@ function vShop() {
   const e = economy(), tab = S.shopTab || "home", tabs = [["home", "Home"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["city", "City"]];
   const outfit = cfg().outfit;
   return `<h2>Your life</h2><p class="small muted">Every car you buy parks outside your garage. Outfits change how you look in the city.</p>
-    <p>🪙 <b>${e.coins}</b> · Level ${e.level}</p>
+    <p>🪙 <b>${fmtC(e.coins)}</b> · Level ${e.level}</p>
     <div class="shoptabs">${tabs.map(([k, l]) => `<button data-shoptab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="cards">` + SHOP.filter(s => s.cat === tab).map(s => {
     const have = owned(s.id), locked = e.level < s.lvl, need = s.price - e.coins;
     const btn = have ? (s.cat === "wardrobe" ? (outfit === s.id ? `<span class="st done">Wearing</span>` : `<button class="sm main" data-wear="${s.id}">Wear</button>`) : `<span class="st done">Owned</span>`)
-      : locked ? `<button class="sm" disabled>Level ${s.lvl}</button>` : need > 0 ? `<button class="sm" disabled>Need ${need} more</button>` : `<button class="sm main" data-buy="${s.id}">Buy</button>`;
-    return `<div class="card"><b>${esc(s.name)}</b><span class="small muted">${esc(s.note || "")}</span><span class="price">🪙 ${s.price}</span>${btn}</div>`;
-  }).join("") + `</div>`;
+      : locked ? `<button class="sm" disabled>Level ${s.lvl}</button>` : need > 0 ? `<button class="sm" disabled>Need ${fmtC(need)} more</button>` : `<button class="sm main" data-buy="${s.id}">Buy</button>`;
+    return `<div class="card"><b>${esc(s.name)}</b><span class="small muted">${esc(s.note || "")}</span><span class="price">🪙 ${fmtC(s.price)}</span>${btn}</div>`;
+  }).join("") + `</div>` + earnCard();
 }
+function earnCard() {
+  return `<details class="earn"><summary>How coins are earned</summary><p class="small muted">1 coin ≈ £1, so prices follow real life. A fully done revision day ≈ ${fmtC(4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone)} coins. The Arena and errands pay nothing.</p>
+    <table class="small"><tr><td>Uni block</td><td>${COIN.uni}</td></tr><tr><td>Sleep rule kept</td><td>${COIN.rules}</td></tr><tr><td>Health target hit</td><td>${COIN.health}</td></tr><tr><td>Money rule kept</td><td>${COIN.money}</td></tr><tr><td>Everything done in a day</td><td>+${COIN.allDone}</td></tr>
+    <tr><td>Mock / past paper sat</td><td>${fmtC(COIN.mock)}</td></tr><tr><td>First book of the month</td><td>${fmtC(BOOK_REWARD.first.coins)}</td></tr><tr><td>Each extra book that month</td><td>${fmtC(BOOK_REWARD.extra.coins)}</td></tr>
+    ${MILESTONES.map(m => `<tr><td>${esc(m.name)}</td><td>${fmtC(m.coins)}</td></tr>`).join("")}</table></details>`;
+}
+function milestonesHTML() { const have = cfg().milestones || [];
+  return `<h3>Milestones</h3><p class="small muted">Big one-offs. Tick them only when they've really happened.</p>` + MILESTONES.map(m => { const got = have.find(x => x.id === m.id);
+    return `<div class="qrow ${got ? "done" : ""}"><div class="qtxt">${esc(m.name)}<br><span class="small muted">+${fmtC(m.coins)} coins · +${fmtC(m.xp)} XP${got ? " · ticked " + esc(nice(got.date)) : ""}</span></div>${got ? `<span class="st done">Done</span>` : `<button class="sm" data-ms="${m.id}">Tick</button>`}</div>`; }).join(""); }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-ms]"); if (!b) return;
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again: it really happened"; return; }
+  const c = Object.assign({}, cfg()); c.milestones = (c.milestones || []).concat([{id: b.dataset.ms, date: ds(new Date())}]); saveCfg(c); toast("Milestone ticked."); });
 document.addEventListener("click", e => {
   const g = e.target.closest(".bld"); if (g) { S.tab = g.dataset.tab; location.hash = S.tab; render(); return; }
   const b = e.target.closest("button[data-buy]"); if (!b) return;
@@ -269,3 +307,24 @@ document.addEventListener("click", e => {
   const w = e.target.closest && e.target.closest("button[data-wear]"); if (w) { const c = JSON.parse(JSON.stringify(cfg())); c.outfit = w.dataset.wear; saveCfg(c); if (typeof City !== "undefined" && City) City.rebuild(); }
 });
 document.addEventListener("keydown", e => { const g = e.target.closest && e.target.closest(".bld"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); g.dispatchEvent(new MouseEvent("click", {bubbles: true})); } });
+
+/* ---------- Library: reading tracker (config/main.books) ---------- */
+function readingHTML() {
+  const books = cfg().books || [], today = ds(new Date()), mon = today.slice(0, 7), br = bookRewards(books), n = br.byMonth[mon] || 0;
+  const cur = books.filter(b => !b.finished), done = books.filter(b => b.finished).sort((a, c) => a.finished < c.finished ? 1 : -1);
+  const next = n ? BOOK_REWARD.extra : BOOK_REWARD.first;
+  return `<h3>Reading</h3><p class="small">This month: <b>${n}</b> book${n === 1 ? "" : "s"} finished · ${n ? "goal met ✓" : "goal: 1 book"}. Next finish pays <b>+${fmtC(next.coins)} coins · +${fmtC(next.xp)} XP</b>${n ? " (extra book)" : " (first of the month)"}.</p>
+    ${cur.map(b => `<div class="qrow"><div class="qtxt"><b>${esc(b.title)}</b>${b.author ? " · " + esc(b.author) : ""}<br><span class="small muted">Started ${esc(nice(b.started))}${b.pages ? ` · page ${b.page || 0} of ${b.pages} (${Math.round((b.page || 0) / b.pages * 100)}%)` : ""}</span>
+      <div class="reason"><input id="bk_pg_${b.id}" type="number" min="0" placeholder="Page you're on" value="${b.page || ""}"><button class="sm" data-book="page" data-id="${b.id}">Save page</button></div></div>
+      <div class="qbtn"><button class="sm main" data-book="finish" data-id="${b.id}">Finished ✓</button><button class="sm" data-book="drop" data-id="${b.id}">Drop</button></div></div>`).join("")}
+    <div class="qrow"><div class="qtxt"><b>Start a book</b><div class="reason"><input id="bk_title" placeholder="Title"><input id="bk_author" placeholder="Author (optional)"><input id="bk_pages" type="number" min="1" placeholder="Pages"><button class="sm main" data-book="start">Start</button></div></div></div>
+    <h3>Finished</h3>${done.length ? done.map(b => { const r = br.per.find(p => p.b.id === b.id); return `<div class="qrow done"><div class="qtxt">${esc(b.title)}${b.author ? " · " + esc(b.author) : ""}<br><span class="small muted">Finished ${esc(nice(b.finished))}${r ? ` · +${fmtC(r.r.coins)} coins · +${fmtC(r.r.xp)} XP` : ""}</span></div></div>`; }).join("") : `<p class="small muted">Nothing yet. One book a month is the goal; every extra one pays too.</p>`}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button[data-book]"); if (!b) return; const c = Object.assign({}, cfg()), books = (c.books || []).map(x => Object.assign({}, x)), act = b.dataset.book, id = b.dataset.id, $v = i => (document.getElementById(i) || {}).value || "";
+  if (act === "start") { const title = $v("bk_title").trim(); if (!title) return toast("Give the book a title first."); books.push({id: Date.now().toString(36), title: title.slice(0, 120), author: $v("bk_author").trim().slice(0, 80), pages: Math.max(0, parseInt($v("bk_pages")) || 0), page: 0, started: ds(new Date())}); toast("Book started. Happy reading."); }
+  else if (act === "page") { const bk = books.find(x => x.id === id); if (!bk) return; bk.page = Math.max(0, parseInt($v("bk_pg_" + id)) || 0); if (bk.pages) bk.page = Math.min(bk.page, bk.pages); toast("Page saved."); }
+  else if (act === "finish" || act === "drop") { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = act === "finish" ? "Tap again: really finished" : "Tap again to drop"; return; }
+    const i = books.findIndex(x => x.id === id); if (i < 0) return; if (act === "drop") books.splice(i, 1); else { books[i].finished = ds(new Date()); if (books[i].pages) books[i].page = books[i].pages; toast("Book finished. Coins and XP added."); } }
+  c.books = books; saveCfg(c); if (typeof City !== "undefined" && City && City.rebuildRoom) City.rebuildRoom();
+});

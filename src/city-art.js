@@ -223,7 +223,32 @@ const CityArt = (() => {
     planter(g, -1.5, d / 2 + .5, .9); planter(g, 1.5, d / 2 + .5, .9);
     g.userData.top = h + 2.6; return g;
   }
-  const builders = {uni, gym, bank, home, hall, kitchen: diner, garage, shop, arena};
+  function library(b) {
+    const g = new THREE.Group(), w = b.w - .4, d = b.h - .4, h = 5.2;
+    // red-brick hall with a stone base and cornices
+    box(g, w, h, d, brick("#8a4b3a", "#6e3a2c"), 0, h / 2, 0); box(g, w + .2, .5, d + .2, M.stone(), 0, .25, 0);
+    for (const y of [2.6, h]) box(g, w + .3, .22, d + .3, M.stone(), 0, y, 0);
+    // tall arched windows, lit warm, with stone surrounds
+    const win = std("libwin", {color: 0xffe2a0, emissive: 0xffc260, emissiveIntensity: 1.1, roughness: .2}), frame = M.stone();
+    for (let i = 0; i < 4; i++) { const x = -w / 2 + .75 + i * (w - 1.5) / 3; if (Math.abs(x) < .8) continue;
+      for (const y0 of [.8, 3]) { box(g, .62, 1.45, .05, win, x, y0 + .72, d / 2 + .02, false); const arch = new THREE.Mesh(new THREE.CircleGeometry(.31, 18, 0, Math.PI), win); arch.position.set(x, y0 + 1.45, d / 2 + .025); g.add(arch);
+        box(g, .76, .08, .1, frame, x, y0 - .02, d / 2 + .06, false); for (const sx of [-.36, .36]) box(g, .07, 1.5, .08, frame, x + sx, y0 + .72, d / 2 + .05, false); box(g, .05, 1.45, .04, frame, x, y0 + .72, d / 2 + .05, false); } }
+    // grand entrance: portico, columns, pediment, steps, doors
+    columns(g, -1.1, 1.1, d / 2 + .7, 2.4, 4, .13); box(g, 2.8, .25, 1.2, M.stone(), 0, 2.72, d / 2 + .55); pediment(g, 2.9, 2.85, d / 2 + .55, 1.2);
+    steps(g, 0, d / 2 + .75, 2.6, 3); glassDoors(g, 0, d / 2 + .02, 1.2);
+    const s = neon("LIBRARY", "#ffd98a", 2.8, "800 150px Georgia,serif"); s.position.set(0, 4.1, d / 2 + .06); g.add(s);
+    // copper dome with a lantern
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1.4, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), std("copper", {color: 0x4fa38a, metalness: .5, roughness: .35})); dome.position.y = h + .3; g.add(dome);
+    cyl(g, 1.5, 1.5, .3, M.stone(), 0, h + .2, 0, 28); cyl(g, .22, .22, .5, std("lantern", {color: 0xffe2a0, emissive: 0xffc260, emissiveIntensity: 1.4}), 0, h + 1.9, 0, 12); cyl(g, .02, .02, .7, M.steel(), 0, h + 2.4, 0, 6);
+    roofKit(g, w, d, h + .1, 1);
+    // banners and a giant open-book sculpture on the lawn
+    for (const x of [-w / 2 + .3, w / 2 - .3]) { box(g, .5, 1.6, .03, std("banner" + x, {color: x < 0 ? 0x7a1f2b : 0x1d3c8f, side: THREE.DoubleSide}), x, 3.6, d / 2 + .1, false); }
+    const book = new THREE.Group(); for (const sd of [-1, 1]) { const pg = box(book, .7, .06, .9, std("bookpage", {color: 0xf6f0e0, roughness: .8}), sd * .36, .0, 0); pg.rotation.z = sd * -.25; } box(book, .08, .12, .95, std("bookspine", {color: 0x7a1f2b}), 0, -.06, 0);
+    cyl(book, .25, .3, .55, M.stone(), 0, -.4, 0, 12); book.position.set(w / 2 - .7, .95, d / 2 + 1.5); g.add(book);
+    for (const x of [-w / 2 + .6]) planter(g, x, d / 2 + 1.5, 1.1);
+    g.userData.top = h + 2.6; return g;
+  }
+  const builders = {uni, gym, bank, home, hall, kitchen: diner, garage, shop, arena, library};
 
   /* ---------- street furniture ---------- */
   function streetLamp() { const g = new THREE.Group(); cyl(g, .05, .07, 2.4, M.rail(), 0, 1.2, 0, 8); box(g, .7, .05, .05, M.rail(), .32, 2.38, 0, false);

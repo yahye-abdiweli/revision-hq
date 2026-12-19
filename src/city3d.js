@@ -3,7 +3,7 @@
    Interiors: each building opens a 3D room with its task panel beside it. */
 const City = (() => {
   if (!window.THREE) return null;
-  const COLS = 34, ROWS = 26;
+  const COLS = 46, ROWS = 26;
   const BLD = [
     {id: "uni", name: "Uni Tower", tab: "uni", c: 2, r: 2, w: 7, h: 6, ht: 13, glass: "#2b3a78", lit: ["#ffd98a", "#9fe4ff"], trim: 0x4de1ff, face: "s", cats: ["uni"], room: "lecture"},
     {id: "gym", name: "Gym", tab: "health", c: 13, r: 2, w: 7, h: 6, ht: 6, glass: "#3a2a5a", lit: ["#ff9bd2", "#ffd98a"], trim: 0xff4fa3, face: "s", cats: ["health"], room: "gym"},
@@ -13,10 +13,11 @@ const City = (() => {
     {id: "kitchen", name: "Diner", tab: "health", c: 25, r: 12, w: 5, h: 5, ht: 3.4, glass: "#5a2a2a", lit: ["#ffd98a", "#ff9b6b"], trim: 0xff6b4a, face: "s", cats: ["health"], room: "kitchen"},
     {id: "garage", name: "Garage", tab: "shop", c: 2, r: 21, w: 7, h: 4, ht: 3.2, glass: "#2c2c3a", lit: ["#9fe4ff", "#ffd98a"], trim: 0x4de1ff, face: "n", cats: [], room: "garage"},
     {id: "shop", name: "Shop", tab: "shop", c: 13, r: 21, w: 7, h: 4, ht: 4, glass: "#4a2448", lit: ["#ff9bd2", "#ffd98a"], trim: 0xff4fa3, face: "n", cats: [], room: "shop"},
-    {id: "arena", name: "1v1 Arena", tab: "town", c: 25, r: 21, w: 5, h: 4, ht: 3.6, glass: "#2a2a3a", lit: ["#9fe4ff", "#ff9bd2"], trim: 0xff4fa3, face: "n", cats: [], room: "arena"}
+    {id: "arena", name: "1v1 Arena", tab: "town", c: 25, r: 21, w: 5, h: 4, ht: 3.6, glass: "#2a2a3a", lit: ["#9fe4ff", "#ff9bd2"], trim: 0xff4fa3, face: "n", cats: [], room: "arena"},
+    {id: "library", name: "Library", tab: "town", c: 37, r: 2, w: 6, h: 6, ht: 7, glass: "#3a2a20", lit: ["#ffd98a", "#ffe9b0"], trim: 0xffd98a, face: "s", cats: [], room: "library"}
   ];
   BLD.forEach(b => { b.dc = b.c + Math.floor(b.w / 2); b.dr = b.face === "s" ? b.r + b.h - 1 : b.r; b.ar = b.face === "s" ? b.dr + 1 : b.dr - 1; });
-  const ROADS_R = [9, 10, 18, 19], ROADS_C = [10, 11, 22, 23];
+  const ROADS_R = [9, 10, 18, 19], ROADS_C = [10, 11, 22, 23, 34, 35];
   const wx = c => c - COLS / 2 + .5, wz = r => r - ROWS / 2 + .5;
   const tileOf = (x, z) => [Math.floor(x + COLS / 2), Math.floor(z + ROWS / 2)];
   const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .8, metalness: .05}, o || {}));
@@ -191,14 +192,14 @@ const City = (() => {
     // people
     npcs = []; const looks = [[0x2e86de, 0x34495e, 0xf1c27d, 0x6b3e26], [0xf39c12, 0x2c3e50, 0xe0ac69, 0x1e1e1e], [0x27ae60, 0x7f8c8d, 0x8d5524, 0x1e1e1e], [0x8e44ad, 0x2d3436, 0xffdbac, 0xd4a017], [0xe84393, 0x34495e, 0xc68642, 0x3b2314], [0x00cec9, 0x2d3436, 0x8d5524, 0x111111]];
     const walkable = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === "." && (ROADS_R.some(x => Math.abs(x - r) === 1) || ROADS_C.some(x => Math.abs(x - c) === 1))) walkable.push([c, r]);
-    for (let i = 0; i < 8; i++) { const L = looks[i % looks.length], n = blocky(L[0], L[1], L[2], L[3], {seed: 11 + i * 37}); n.scale.setScalar(.9); const [c, r] = walkable[(i * 37) % walkable.length]; n.position.set(wx(c), 0, wz(r)); n.userData.route = []; n.userData.wait = Math.random() * 2; n.userData.walk = walkable; scene.add(n); npcs.push(n); }
+    for (let i = 0; i < 8; i++) { const L = looks[i % looks.length], n = blocky(L[0], L[1], L[2], L[3], {seed: 11 + i * 37}); n.scale.setScalar(.9); const [c, r] = walkable[(i * 37) % walkable.length]; n.position.set(wx(c), 0, wz(r)); n.userData.route = []; n.userData.wait = Math.random() * 2; n.userData.walk = walkable; n.userData.name = NAMES[i % NAMES.length]; scene.add(n); npcs.push(n); }
     // stars
     const sg = new THREE.BufferGeometry(), pts = []; for (let i = 0; i < 300; i++) { const a = Math.random() * Math.PI * 2, e = .25 + Math.random() * .9; pts.push(Math.cos(a) * 70 * Math.cos(e), 70 * Math.sin(e), Math.sin(a) * 70 * Math.cos(e)); }
     sg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); const stars = new THREE.Points(sg, new THREE.PointsMaterial({color: 0xffffff, size: .35, transparent: true, opacity: .8, fog: false})); stars.name = "stars"; scene.add(stars);
     // player (if a saved spot is now blocked, step back onto the road)
     if (blocked(P.x, P.z)) { P.x = wx(11); P.z = wz(14); }
     const fit = SHOP.find(s => s.id === cfg().outfit && owned(s.id));
-    player = blocky(fit ? fit.color : 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, ME); player.position.set(P.x, 0, P.z); scene.add(player);
+    player = blocky(fit ? fit.color : 0xc0392b, 0x2d3a6b, 0x8d5a3b, 0x1e1e1e, ME); player.position.set(P.x, 0, P.z); player.rotation.order = "YXZ"; scene.add(player);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.32, .4, 28), B(0xffd23f, {transparent: true, opacity: .8})); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; player.add(ring);
     cam = new THREE.PerspectiveCamera(46, 16 / 10, .1, 200); camPos = new THREE.Vector3(P.x + 14, 18, P.z + 18); cam.position.copy(camPos);
     needBuild = false; intro = 1.6;
@@ -294,8 +295,9 @@ const City = (() => {
     else if (b.id === "gym") body = rowsFor(["health"], d, i => !/^(kcal|protein|fibre)$/.test(i.auto || "")) + healthForm(d, S.health[d] || {});
     else if (b.id === "kitchen") body = rowsFor(["health"], d, i => /^(kcal|protein|fibre)$/.test(i.auto || "")) + healthForm(d, S.health[d] || {});
     else if (b.id === "home") body = rowsFor(["rules"], d) + `<p class="small">Bed streak: <b>${economy().streak}</b> nights.</p>`;
-    else if (b.id === "bank") body = vMoney();
+    else if (b.id === "bank") body = vMoney() + milestonesHTML();
     else if (b.id === "hall") body = vWeek();
+    else if (b.id === "library") body = readingHTML();
     else if (b.id === "garage") body = vShop();
     else body = vShop();
     return `<div class="phead"><span class="small muted">From your Revision tracker · ${esc(b.name)}</span><button class="sm" id="exitRoom" title="Leave (L)">← City <small>(L)</small></button></div>${body}`;
@@ -309,23 +311,96 @@ const City = (() => {
   }
   function hud() {
     const e = economy();
-    return `<div class="chud"><div><span class="lbl">XP</span><b>${e.xp}</b><i class="xp"><em style="width:${Math.round(e.into / e.need * 100)}%"></em></i></div><div><span class="lbl">Level</span><b>${e.level}</b></div><div><span class="lbl">Coins</span><b class="gold">${e.coins}</b></div><div><span class="lbl">Bed streak</span><b>${e.streak} ${e.streak === 1 ? "night" : "nights"}</b></div><div class="small muted">${S.db ? "Saved to your account" : "Not saving"}</div></div>`;
+    return `<div class="chud"><div><span class="lbl">XP</span><b>${e.xp}</b><i class="xp"><em style="width:${Math.round(e.into / e.need * 100)}%"></em></i></div><div><span class="lbl">Level</span><b>${e.level}</b></div><div><span class="lbl">Coins</span><b class="gold">${fmtC(e.coins)}</b></div><div><span class="lbl">Rep</span><b>★ ${life.rep}</b></div><div><span class="lbl">Bed streak</span><b>${e.streak} ${e.streak === 1 ? "night" : "nights"}</b></div><div class="small muted">${S.db ? "Saved to your account" : "Not saving"}</div></div>`;
   }
   function overlays() {
     if (!host) return;
     const h = host.querySelector(".ov-hud"), w = host.querySelector(".ov-week"), p = host.querySelector(".ov-panel"), go = host.querySelector(".ov-go");
     h.innerHTML = hud();
+    for (const sel of [".ov-fly", ".ov-chatbtn"]) { const el = host.querySelector(sel); if (el) el.style.display = mode === "city" ? "" : "none"; }
+    if (mode !== "city") for (const sel of [".ov-talk", ".ov-errand", ".ov-chat", ".ov-updown"]) { const el = host.querySelector(sel); if (el) el.style.display = "none"; } else { const er = host.querySelector(".ov-errand"); if (er) { er.textContent = errandText(); er.style.display = life.active ? "" : "none"; } const ud = host.querySelector(".ov-updown"); if (ud) ud.style.display = fly.on ? "" : "none"; }
     if (mode === "arena") { h.style.display = w.style.display = p.style.display = go.style.display = "none"; return; }
     h.style.display = "";
     if (mode === "city") { w.innerHTML = weekBars(); w.style.display = ""; p.style.display = "none"; go.style.display = near ? "" : "none"; if (near) go.textContent = `Walk into ${near.name}`; }
     else { w.style.display = "none"; go.style.display = "none"; p.style.display = ""; const a = document.activeElement; if (!(a && p.contains(a) && /INPUT|SELECT/.test(a.tagName))) p.innerHTML = panelHTML(room); }
   }
 
+  /* ---------- flying: double-tap ⌘ (Space up, Shift down) ---------- */
+  const fly = {on: false, landing: false, y: 0, alt: 3.2, metaT: 0, clean: false};
+  function toggleFly() { if (mode !== "city" || !player) return; if (!fly.on) { fly.on = true; fly.landing = false; fly.alt = Math.max(fly.alt, 3.2); toast("Flying. Space to go up, Shift to go down, double-tap ⌘ to land."); }
+    else { fly.on = false; fly.landing = true; fly.alt = 0; } syncFlyBtns(); }
+  function nearestFree() { const [c0, r0] = tileOf(P.x, P.z); for (let rad = 0; rad < 12; rad++) for (let dr = -rad; dr <= rad; dr++) for (let dc = -rad; dc <= rad; dc++) { if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue; const c = c0 + dc, r = r0 + dr; if (!solid(c, r) && !BLD.some(b => b.dc === c && b.dr === r)) return [wx(c), wz(r)]; } return [wx(11), wz(14)]; }
+  function flyPose(ch, moving, t) { const u = ch.userData; const up = moving ? -2.9 : -.5 + Math.sin(t * 2) * .1; u.armL.rotation.x = u.armR.rotation.x = up; u.armL.rotation.z = -.15; u.armR.rotation.z = .15; u.legL.rotation.x = .25 + Math.sin(t * 3) * .05; u.legR.rotation.x = .3 - Math.sin(t * 3) * .05;
+    if (u.kneeL) { u.kneeL.rotation.x = .3; u.kneeR.rotation.x = .4; } ch.rotation.x = moving ? .55 : 0; }
+  function syncFlyBtns() { if (!host) return; const b = host.querySelector(".ov-fly"); if (b) { b.textContent = fly.on ? "Land" : "Fly"; b.classList.toggle("on", fly.on); } const ud = host.querySelector(".ov-updown"); if (ud) ud.style.display = fly.on ? "" : "none"; }
+
+  /* ---------- people: speech bubbles, chat, errands ---------- */
+  const NAMES = ["Amara", "Jay", "Priya", "Sam", "Leo", "Zara", "Omar", "Mei"];
+  const ERRANDS = [
+    {type: "fetch", bld: "kitchen", item: "a protein shake", ask: "Could you grab me a protein shake from the Diner?"},
+    {type: "fetch", bld: "kitchen", item: "a chicken wrap", ask: "I'm starving. Can you get me a chicken wrap from the Diner?"},
+    {type: "fetch", bld: "library", item: "Williamson's Macroeconomics", ask: "Can you borrow Williamson's Macroeconomics from the Library for me?"},
+    {type: "fetch", bld: "uni", item: "my T5 lecture notes", ask: "I left my T5 lecture notes in the Uni Tower. Could you grab them?"},
+    {type: "fetch", bld: "gym", item: "my gym bag", ask: "I left my gym bag at the Gym. Mind fetching it?"},
+    {type: "fetch", bld: "shop", item: "a phone charger", ask: "My phone's on 2%. Could you pick up a charger from the Shop?"},
+    {type: "deliver", bld: "bank", item: "a cheque", ask: "Could you pay this cheque in at the Bank for me?"},
+    {type: "deliver", bld: "library", item: "an overdue book", ask: "This book is overdue. Can you return it to the Library?"},
+    {type: "deliver", bld: "hall", item: "a council form", ask: "Can you drop this form at the Town Hall for me?"},
+    {type: "deliver", bld: "garage", item: "the car keys", ask: "Can you take these keys to the Garage?"},
+    {type: "deliver", bld: "uni", item: "an essay", ask: "Could you hand my essay in at the Uni Tower? It's due today!"}];
+  const AMBIENT = ["Exams are coming up fast.", "Has anyone seen the bus?", "The Gym's packed today.", "EC3623 is on 13 January, right?", "I need a coffee. Before 16:00, obviously.", "These city lights are something else.", "Did you finish your blocks today?", "I'm heading to the Library later.", "The Arena is mad. First to five!", "Bed by 23:00. That's the rule.", "Anyone want to split a chicken wrap?", "I swear the bank's vault is full of gold."];
+  const REPLIES = [[/\b(hi|hey|hello|yo|salam|hiya|wagwan)\b/i, ["Hey!", "Yo! What's good?", "Hiya!", "Salam!"]], [/help|errand|job|need|favour|favor/i, null],
+    [/exam|revis|macro|study|block|ec36|uni/i, ["Lock in. The blocks won't do themselves.", "Exam season. No excuses.", "Just do the next block."]], [/gym|lift|weight|run|steps/i, ["Leg day?", "12k steps or it didn't happen.", "Gym after the blocks."]],
+    [/tired|sleep|bed/i, ["Go to bed by 23:00. Seriously.", "Sleep is revision too."]], [/food|hungry|eat/i, ["The Diner does a mean protein bowl.", "Eat something with protein."]],
+    [/thank|cheers|\bty\b/i, ["Any time!", "No worries!"]], [/bye|later|see ya|cya/i, ["Later!", "Catch you around."]], [/arena|fight|1v1|gun|sword/i, ["Run me a 1v1 later.", "Nightmare bot is cheating, I swear."]]];
+  const DEFAULT_REPLY = ["Ha, true.", "Say less.", "No way!", "Fair enough.", "Facts.", "Hmm, interesting."];
+  const life = {active: null, offerT: 8, rep: (() => { try { return +localStorage.getItem("hq-rep") || 0; } catch (e) { return 0; } })(), pending: [], confetti: [], nearN: null};
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const bname = id => (BLD.find(b => b.id === id) || {}).name || id;
+  function wrap(text, n) { const out = []; let line = ""; for (const w of String(text).split(/\s+/)) { if ((line + " " + w).trim().length > n && line) { out.push(line); line = w; } else line = (line + " " + w).trim(); } if (line) out.push(line); return out.slice(0, 4); }
+  function bubble(obj, text, secs, who) { const u = obj.userData; if (!u.bub) { const c = document.createElement("canvas"); c.width = 512; c.height = 256; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+      u.bub = new THREE.Sprite(new THREE.SpriteMaterial({map: t, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false})); u.bub.renderOrder = 20; u.bub.center.set(.5, 0); obj.add(u.bub); u.bubC = c; u.bubTex = t; }
+    const g = u.bubC.getContext("2d"), lines = wrap(text, 26); g.clearRect(0, 0, 512, 256); g.font = "600 30px -apple-system,Segoe UI,Arial"; const w = Math.min(500, Math.max(120, ...lines.map(l => g.measureText(l).width)) + 40), h = lines.length * 38 + (who ? 66 : 30);
+    const x = (512 - w) / 2, y = 236 - h; g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.roundRect ? g.roundRect(x + 3, y + 5, w, h, 22) : g.rect(x + 3, y + 5, w, h); g.fill();
+    g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 22) : g.rect(x, y, w, h); g.fill(); g.beginPath(); g.moveTo(246, y + h - 1); g.lineTo(256, 254); g.lineTo(268, y + h - 1); g.fill();
+    let ty = y + 40; if (who) { g.fillStyle = who === "You" ? "#2b6cff" : "#c2185b"; g.font = "800 24px -apple-system,Arial"; g.fillText(who, x + 20, y + 34); ty += 34; g.font = "600 30px -apple-system,Segoe UI,Arial"; }
+    g.fillStyle = "#1a1530"; lines.forEach((l, i) => g.fillText(l, x + 20, ty + i * 38)); u.bubTex.needsUpdate = true;
+    const sc = 1 / (obj.scale.x || 1); u.bub.scale.set(.42, .21, 1); u.bub.position.y = 1.62 * sc; u.bub.visible = true; u.bubT = secs || 3.5; }
+  function confetti(at) { for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, .02), B([0xffd23f, 0xff4fa3, 0x39d0ff, 0x39ff88, 0xffffff][i % 5])); m.position.copy(at); m.position.y += 1.6; scene.add(m); life.confetti.push({m, v: new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2.5, (Math.random() - .5) * 3), life: 1.6}); } }
+  function errandText() { const a = life.active; if (!a) return ""; return a.type === "fetch" ? (a.have ? `Errand: take ${a.item} back to ${a.who}` : `Errand for ${a.who}: get ${a.item} from the ${bname(a.bld)}`) : `Errand for ${a.who}: drop ${a.item} at the ${bname(a.bld)}`; }
+  function lifeHUD() { if (!host) return; const e = host.querySelector(".ov-errand"); if (e) { e.textContent = errandText(); e.style.display = life.active && mode === "city" ? "" : "none"; } overlays(); }
+  function offerTo(n, t) { const u = n.userData; u.offer = t || pick(ERRANDS.filter(x => BLD.some(b => b.id === x.bld))); u.asked = false; if (!u.mark) { u.mark = sprite("?", "#1a1530", "#ffd23f", .5); u.mark.scale.set(.5, .5, 1); n.add(u.mark); } u.mark.position.y = 2.25; u.mark.visible = true; }
+  function accept(n) { const u = n.userData; life.active = Object.assign({npc: n, who: u.name, have: u.offer.type === "deliver"}, u.offer); u.offer = null; u.asked = false; if (u.mark) u.mark.visible = false; u.hold = true; bubble(n, "Legend, thank you!", 3, u.name); lifeHUD(); }
+  function complete() { const a = life.active; if (!a) return; const n = a.npc, u = n.userData; life.rep++; try { localStorage.setItem("hq-rep", life.rep); } catch (e) {} u.hold = false; u.wait = 2;
+    bubble(n, pick(["You're a lifesaver!", "Thank you so much!", "Legend. I owe you one!", "Perfect, cheers!"]), 4, u.name); confetti(n.position); toast(`Errand done for ${u.name}. +1 Rep (Rep ★ ${life.rep}).`); life.active = null; life.offerT = 35; lifeHUD(); }
+  function reply(n, text) { const u = n.userData; let say = null;
+    for (const [re, lines] of REPLIES) if (re.test(text)) { if (!lines) { if (life.active) say = life.active.npc === n ? (life.active.have ? "Have you got it? Press E to hand it over." : "Still waiting on that one!") : "You're already helping someone!"; else { if (!u.offer) offerTo(n); u.asked = true; say = u.offer.ask + " (E to accept)"; } } else say = pick(lines); break; }
+    life.pending.push({n, text: say || pick(DEFAULT_REPLY), t: .7}); }
+  function talk(n) { const u = n.userData; u.talkT = 4; u.route = []; n.rotation.y = Math.atan2(P.x - n.position.x, P.z - n.position.z); P.yaw = Math.atan2(n.position.x - P.x, n.position.z - P.z);
+    if (life.active && life.active.npc === n) { if (life.active.type === "fetch" && life.active.have) complete(); else bubble(n, life.active.type === "fetch" ? `Still need ${life.active.item} from the ${bname(life.active.bld)}!` : `Did you drop it at the ${bname(life.active.bld)} yet?`, 3, u.name); return; }
+    if (u.offer && !life.active) { if (!u.asked) { u.asked = true; bubble(n, u.offer.ask + " (E to accept)", 7, u.name); } else accept(n); return; }
+    bubble(player, pick(["Hey!", "Yo!", "You good?"]), 2, "You"); life.pending.push({n, text: pick(REPLIES[0][1]) + " " + pick(AMBIENT), t: .7}); }
+  function onEnterBuilding(b) { const a = life.active; if (!a || a.bld !== b.id) return; if (a.type === "fetch" && !a.have) { a.have = true; toast(`Picked up ${a.item}. Take it back to ${a.who}.`); lifeHUD(); } else if (a.type === "deliver") { toast(`Dropped off ${a.item} at the ${b.name}.`); complete(); } }
+  function stepLife(dt, t) {
+    life.offerT -= dt; if (life.offerT <= 0 && !life.active && !npcs.some(n => n.userData.offer)) { offerTo(pick(npcs)); life.offerT = 45; }
+    let near = null, nd = 1.7; for (const n of npcs) { const u = n.userData, d = Math.hypot(n.position.x - P.x, n.position.z - P.z); if (d < nd && !fly.on && !fly.landing) { nd = d; near = n; }
+      if (u.mark && u.mark.visible) u.mark.position.y = 2.25 + Math.sin(t * 4) * .08;
+      if (u.bubT > 0) { u.bubT -= dt; if (u.bubT <= 0) u.bub.visible = false; } else if (d < 9 && Math.random() < dt / 30 && !npcs.some(o => o !== n && o.userData.bubT > 0)) bubble(n, pick(AMBIENT), 3.5, u.name);
+      if (u.talkT > 0) u.talkT -= dt; }
+    const pu = player.userData; if (pu.bubT > 0) { pu.bubT -= dt; if (pu.bubT <= 0) pu.bub.visible = false; }
+    life.pending = life.pending.filter(p => { p.t -= dt; if (p.t <= 0) { bubble(p.n, p.text, 4, p.n.userData.name); return false; } return true; });
+    life.confetti = life.confetti.filter(c => { c.life -= dt; c.v.y -= 6 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 8; c.m.rotation.y += dt * 6; if (c.life <= 0) { scene.remove(c.m); return false; } return true; });
+    if (near !== life.nearN || (near && Math.random() < dt * 4)) { life.nearN = near; const tk = host && host.querySelector(".ov-talk"); if (tk) { tk.style.display = near && mode === "city" ? "" : "none"; if (near) { const u = near.userData; tk.textContent = (life.active && life.active.npc === near && life.active.have && life.active.type === "fetch") ? `E · Give ${life.active.item} to ${u.name}` : u.offer && !life.active ? `E · Talk to ${u.name} (needs help)` : `E · Talk to ${u.name}`; } } } }
+  function openChat() { if (!host || mode !== "city") return; const box = host.querySelector(".ov-chat"); if (!box) return; box.style.display = ""; const inp = box.querySelector("input"); inp.value = ""; keys = {}; inp.focus(); }
+  function sendChat(text) { text = text.trim().slice(0, 120); if (!text) return; bubble(player, text, 5, "You"); let best = null, bd = 5.5; for (const n of npcs) { const d = Math.hypot(n.position.x - P.x, n.position.z - P.z); if (d < bd) { bd = d; best = n; } }
+    if (best) { const u = best.userData; u.talkT = 4; u.route = []; best.rotation.y = Math.atan2(P.x - best.position.x, P.z - best.position.z); reply(best, text); } }
+
   /* ---------- enter / exit ---------- */
   function enter(b) {
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
     if (b.room === "arena" && typeof Arena !== "undefined" && Arena) { P.x = wx(b.dc); P.z = wz(b.ar); save(); mode = "arena"; room = b; keys = {}; path = []; overlays();
       Arena.start({cv, host, blocky, me: ME, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, keys: () => keys, exit: exitRoom}); return; }
+    onEnterBuilding(b);
     if (b.id === "shop") S.shopTab = "home"; if (b.id === "garage") S.shopTab = "garage"; P.x = wx(b.dc); P.z = wz(b.ar); P.yaw = b.face === "s" ? 0 : Math.PI; save(); mode = "room"; room = b; roomScene = buildRoom(b); keys = {}; path = []; overlays(); }
   function exitRoom() { if (mode === "arena" && Arena) Arena.stop();
     if (room) { P.x = wx(room.dc); P.z = wz(room.ar) + (room.face === "s" ? .45 : -.45); P.yaw = room.face === "s" ? 0 : Math.PI; if (blocked(P.x, P.z)) P.z = wz(room.ar); save(); }
@@ -357,15 +432,27 @@ const City = (() => {
     if (keys.left) dx--; if (keys.right) dx++; if (keys.up) dz--; if (keys.down) dz++;
     if (dx || dz) path = [];
     else if (path.length) { const [c, r] = path[0], ex = wx(c) - P.x, ez = wz(r) - P.z, dist = Math.hypot(ex, ez); if (dist < .08) path.shift(); else { dx = ex / dist; dz = ez / dist; } }
-    const moving = !!(dx || dz);
-    if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 3.6 * dt; dx /= l; dz /= l; if (!blocked(P.x + dx * sp, P.z)) P.x += dx * sp; if (!blocked(P.x, P.z + dz * sp)) P.z += dz * sp;
-      let diff = Math.atan2(dx, dz) - P.yaw; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI; P.yaw += diff * Math.min(1, dt * 12); } else idle += dt;
-    player.position.set(P.x, player.position.y, P.z); player.rotation.y = P.yaw; walk(player, moving, dt);
-    const door = BLD.find(b => Math.abs(P.x - wx(b.dc)) < .9 && Math.abs(P.z - (wz(b.dr) + wz(b.ar)) / 2) < .45);
+    let moving = !!(dx || dz); const air = fly.on || fly.landing;
+    if (air) {
+      if (fly.landing && blocked(P.x, P.z)) { const [tx, tz] = nearestFree(), ex = tx - P.x, ez = tz - P.z, L = Math.hypot(ex, ez); if (L > .05) { dx = ex / L; dz = ez / L; moving = true; } }
+      if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 7 * dt; dx /= l; dz /= l; P.x = Math.max(-COLS / 2 + .6, Math.min(COLS / 2 - .6, P.x + dx * sp)); P.z = Math.max(-ROWS / 2 + .6, Math.min(ROWS / 2 - .6, P.z + dz * sp));
+        let diff = Math.atan2(dx, dz) - P.yaw; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI; P.yaw += diff * Math.min(1, dt * 8); } else idle += dt;
+      if (fly.on) { if (keys.rise) fly.alt = Math.min(16, fly.alt + 6 * dt); if (keys.sink) fly.alt = Math.max(.8, fly.alt - 6 * dt); }
+      const tgt = fly.landing && blocked(P.x, P.z) ? Math.max(Math.min(fly.y, 3), 1) : fly.alt, gap = tgt - fly.y; fly.y += Math.sign(gap) * Math.min(Math.abs(gap), Math.max(Math.abs(gap) * dt * 3, dt * (fly.landing ? 5 : 2)));
+      if (fly.landing && fly.y < .01 && !blocked(P.x, P.z)) { fly.landing = false; fly.y = 0; player.rotation.x = 0; syncFlyBtns(); }
+      player.position.set(P.x, fly.y + (fly.on ? Math.sin(t * 2) * .08 : 0), P.z); player.rotation.y = P.yaw; flyPose(player, moving, t);
+    } else {
+      if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 3.6 * dt; dx /= l; dz /= l; if (!blocked(P.x + dx * sp, P.z)) P.x += dx * sp; if (!blocked(P.x, P.z + dz * sp)) P.z += dz * sp;
+        let diff = Math.atan2(dx, dz) - P.yaw; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI; P.yaw += diff * Math.min(1, dt * 12); } else idle += dt;
+      player.rotation.x = 0; player.position.set(P.x, player.position.y, P.z); player.rotation.y = P.yaw; walk(player, moving, dt);
+    }
+    const door = air ? null : BLD.find(b => Math.abs(P.x - wx(b.dc)) < .9 && Math.abs(P.z - (wz(b.dr) + wz(b.ar)) / 2) < .45);
     if (door) return enter(door), raf = requestAnimationFrame(loop);
-    const nb = BLD.find(b => Math.hypot(P.x - wx(b.dc), P.z - wz(b.ar)) < 1.6) || null;
+    stepLife(dt, t);
+    const nb = air ? null : BLD.find(b => Math.hypot(P.x - wx(b.dc), P.z - wz(b.ar)) < 1.6) || null;
     if (nb !== near) { near = nb; overlays(); }
     for (const n of npcs) { const u = n.userData;
+      if (u.hold || u.talkT > 0) { u.route = []; walk(n, false, dt); continue; }
       if (!u.route.length) { walk(n, false, dt); u.wait -= dt; if (u.wait <= 0) { const [sc, sr] = tileOf(n.position.x, n.position.z), [tc, tr] = u.walk[Math.floor(Math.random() * u.walk.length)]; u.route = bfs(sc, sr, tc, tr).slice(0, 16); u.wait = 1 + Math.random() * 3; } continue; }
       const [c, r] = u.route[0], ex = wx(c) - n.position.x, ez = wz(r) - n.position.z, dist = Math.hypot(ex, ez);
       if (dist < .06) { u.route.shift(); continue; } n.position.x += ex / dist * 1.5 * dt; n.position.z += ez / dist * 1.5 * dt; n.rotation.y = Math.atan2(ex, ez); walk(n, true, dt * .8); }
@@ -388,8 +475,8 @@ const City = (() => {
     // camera: intro fly-in, follow, slow cinematic drift when idle
     intro = Math.max(0, intro - dt * .5);
     const orbit = idle > 5 ? (idle - 5) * .12 : 0, dist = 9.5 + intro * 10, height = 9 + intro * 10;
-    const want = new THREE.Vector3(P.x + Math.sin(orbit) * dist * .6, height, P.z + Math.cos(orbit) * dist);
-    camPos.lerp(want, Math.min(1, dt * (intro ? 1.5 : 2.5))); cam.position.copy(camPos); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.lookAt(P.x, .8, P.z);
+    const want = new THREE.Vector3(P.x + Math.sin(orbit) * dist * .6, height + fly.y * .85, P.z + Math.cos(orbit) * dist);
+    camPos.lerp(want, Math.min(1, dt * (intro ? 1.5 : 2.5))); cam.position.copy(camPos); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.lookAt(P.x, .8 + fly.y, P.z);
     const moon = scene.getObjectByName("moon"); moon.position.set(P.x - 12, 22, P.z + 10); moon.target.position.set(P.x, 0, P.z); moon.target.updateMatrixWorld();
     if (composer) { if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(scene, cam); raf = requestAnimationFrame(loop);
   }
@@ -414,16 +501,18 @@ const City = (() => {
       cv.addEventListener("pointerdown", e => { if (mode !== "city") return; const r = cv.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(v, cam);
         const hit = ray.intersectObjects(scene.children, true).find(h => h.object.type !== "Points" && h.object.name !== "sky"); if (!hit) return;
         let [tc, tr] = tileOf(hit.point.x, hit.point.z); const b = BLD.find(b => b.g && (hit.object === b.g || b.g.getObjectById(hit.object.id))) || BLD.find(b => tc >= b.c && tc < b.c + b.w && tr >= b.r && tr < b.r + b.h);
+        const hitN = npcs.find(n => n === hit.object || n.getObjectById(hit.object.id)); if (hitN && !fly.on) { if (Math.hypot(hitN.position.x - P.x, hitN.position.z - P.z) < 2.2) { talk(hitN); return; } }
+        if (fly.on) { path = [[tc, tr]]; cv.focus({preventScroll: true}); return; }
         const [sc, sr] = tileOf(P.x, P.z); if (b) { path = bfs(sc, sr, b.dc, b.ar); path.push([b.dc, b.dr]); } else path = solid(tc, tr) ? [] : bfs(sc, sr, tc, tr); cv.focus({preventScroll: true}); });
     }
     if (needBuild) { build(); setupComposer(); }
-    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button>`; host.prepend(cv);
+    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button><button class="ov-fly" title="Fly (double-tap ⌘)">Fly</button><div class="ov-updown" style="display:none"><button data-fly="up">▲</button><button data-fly="down">▼</button></div><button class="ov-talk" style="display:none"></button><div class="ov-errand" style="display:none"></div><div class="ov-chat" style="display:none"><input maxlength="120" placeholder="Say something… (Enter to send, Esc to close)"></div><button class="ov-chatbtn" title="Chat (Enter)">💬</button>`; host.prepend(cv);
     host.classList.toggle("fs", fsOn); fsBtn();
     overlays(); if (mode === "arena" && Arena) Arena.attach(host); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
   }
   function refresh() { overlays(); }
   /* ---------- teleport: 1 Uni, 2 Gym, 3 Diner, 4 Arena ---------- */
-  const TP = {Digit1: "uni", Numpad1: "uni", Digit2: "gym", Numpad2: "gym", Digit3: "kitchen", Numpad3: "kitchen", Digit4: "arena", Numpad4: "arena"};
+  const TP = {Digit1: "uni", Numpad1: "uni", Digit2: "gym", Numpad2: "gym", Digit3: "kitchen", Numpad3: "kitchen", Digit4: "arena", Numpad4: "arena", Digit5: "library", Numpad5: "library"};
   function teleport(id) { const b = BLD.find(x => x.id === id); if (!b || !scene) return; if (mode !== "city") { if (room === b) return; exitRoom(); } P.x = wx(b.dc); P.z = wz(b.ar); path = []; keys = {}; if (player) player.position.set(P.x, 0, P.z); camPos && camPos.set(P.x + 14, 18, P.z + 18); enter(b); }
   /* ---------- full screen (the map only) ---------- */
   let fsOn = false;
@@ -439,6 +528,10 @@ const City = (() => {
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { if (!nativeFS() && fsOn) { fsOn = false; if (host) host.classList.remove("fs"); document.body.classList.remove("cityfs-on"); fsBtn(); } });
   addEventListener("keydown", e => {
     if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
+    if (e.key === "Meta") { if (!e.repeat && mode === "city") { const now = performance.now(); if (fly.clean && now - fly.metaT < 400) { fly.clean = false; toggleFly(); } else fly.clean = true; fly.metaT = now; } return; } else fly.clean = false;
+    if (mode === "city" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.code === "KeyE" && life.nearN) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.code === "Enter" || e.code === "Slash") { openChat(); e.preventDefault(); e.stopImmediatePropagation(); return; } }
     if (e.code === "KeyF" && mode !== "arena" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (TP[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (e.code === "KeyL" && !e.metaKey && !e.ctrlKey && !e.altKey && (mode === "room" || mode === "arena")) { exitRoom(); e.preventDefault(); e.stopImmediatePropagation(); }
@@ -446,14 +539,22 @@ const City = (() => {
   }, true);
   document.addEventListener("click", e => {
     if (e.target.closest && e.target.closest(".ov-fs")) { setFS(); return; }
+    if (e.target.closest && e.target.closest(".ov-fly")) { toggleFly(); return; }
+    if (e.target.closest && e.target.closest(".ov-talk") && life.nearN) { talk(life.nearN); return; }
+    if (e.target.closest && e.target.closest(".ov-chatbtn")) { openChat(); return; }
     if (e.target.closest && e.target.closest("#exitRoom")) { exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-go") && near) { const b = near; path = []; P.x = wx(b.dc); P.z = wz(b.dr); enter(b); }
   });
-  const KM = {ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right"};
+  const KM = {ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "rise", ShiftLeft: "sink", ShiftRight: "sink"};
   addEventListener("keydown", e => { if (S.tab !== "town" || mode !== "city" || !KM[e.code]) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return; keys[KM[e.code]] = true; e.preventDefault(); });
   addEventListener("keydown", e => { if (S.tab === "town" && mode === "room" && e.key === "Escape") exitRoom(); });
   addEventListener("keyup", e => { if (KM[e.code]) keys[KM[e.code]] = false; });
+  document.addEventListener("keydown", e => { const inp = e.target; if (!inp.closest || !inp.closest(".ov-chat")) return; e.stopPropagation();
+    if (e.key === "Enter") { sendChat(inp.value); inp.value = ""; inp.blur(); inp.closest(".ov-chat").style.display = "none"; cv && cv.focus({preventScroll: true}); e.preventDefault(); }
+    else if (e.key === "Escape") { inp.value = ""; inp.blur(); inp.closest(".ov-chat").style.display = "none"; cv && cv.focus({preventScroll: true}); e.preventDefault(); } }, true);
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button[data-fly]"); if (b) { e.preventDefault(); keys[b.dataset.fly === "up" ? "rise" : "sink"] = true; } });
+  for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { keys.rise = keys.sink = false; });
   document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button[data-dir]"); if (b) { e.preventDefault(); keys[b.dataset.dir] = true; } });
   for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { for (const d of ["up", "down", "left", "right"]) keys[d] = false; });
-  return {setFS, get fullscreen() { return fsOn; }, mount, refresh, rebuild() { needBuild = true; }, _enter(id) { const b = BLD.find(x => x.id === id); if (b) enter(b); }};
+  return {rebuildRoom() { if (mode === "room" && room && room.id === "library") roomScene = buildRoom(room); }, fly: () => fly, life: () => life, talkNearest() { if (life.nearN) talk(life.nearN); }, _npcHere() { const n = npcs[0]; n.position.set(P.x + .9, 0, P.z); n.userData.route = []; n.userData.talkT = 30; return n.userData.name; }, _offer() { offerTo(npcs[0], ERRANDS[0]); }, setFS, get fullscreen() { return fsOn; }, mount, refresh, rebuild() { needBuild = true; }, _enter(id) { const b = BLD.find(x => x.id === id); if (b) enter(b); }};
 })();
