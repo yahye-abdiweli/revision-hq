@@ -14,6 +14,13 @@ const Arena = (() => {
     lmg: {id: "lmg", name: "Titan LMG", rate: 8, dmg: 25, mag: 60, reload: 2.6, spread: .05, speed: 3.6, col: 0xffd23f, len: .78, tone: 600, want: 10},
     sg: {id: "sg", name: "Breacher Auto-Shotgun", rate: 3, dmg: 13, pellets: 8, mag: 8, reload: 2.2, spread: .15, speed: 4.2, col: 0xff8c1a, len: .6, tone: 380, want: 3.5, falloff: 6},
     mini: {id: "mini", name: "Shredder Minigun", rate: 22, spin: .55, dmg: 13, mag: 200, reload: 3.6, spread: .085, speed: 3.0, col: 0x39ff88, len: .85, tone: 1100, want: 9},
+    revolver: {id: "revolver", name: "Longhorn Revolver", rate: 1.8, dmg: 64, reload: 2, spread: .018, speed: 4.9, col: 0xc9a35a, len: .34, tone: 450, want: 9, small: true},
+    mpistol: {id: "mpistol", name: "Hornet Machine Pistol", rate: 16, dmg: 9, reload: 1.2, spread: .07, speed: 5.1, col: 0x7fd6ff, len: .26, tone: 1700, want: 5, small: true},
+    raider: {id: "raider", name: "Raider Rifle", rate: 9, dmg: 24, reload: 2, spread: .045, speed: 4.2, col: 0xc0712f, len: .66, tone: 700, want: 8},
+    pdw: {id: "pdw", name: "Wasp PDW", rate: 18, dmg: 10, reload: 1.3, spread: .06, speed: 5.0, col: 0xffe14f, len: .4, tone: 1400, want: 6},
+    dbl: {id: "dbl", name: "Coach Double-Barrel", rate: 2.2, dmg: 16, pellets: 10, reload: 2.4, spread: .13, speed: 4.4, col: 0x8a5a2b, len: .62, tone: 320, want: 3.5, falloff: 6},
+    dmr: {id: "dmr", name: "Sentinel DMR", rate: 3.2, dmg: 48, reload: 2, spread: .012, speed: 4.0, col: 0x5aa0ff, len: .74, tone: 500, want: 14},
+    sniper: {id: "sniper", name: "Longshot Sniper", rate: .9, dmg: 115, reload: 2.8, spread: .004, speed: 3.6, col: 0x8a8a8a, len: .92, tone: 300, want: 18},
     rpg: {id: "rpg", name: "Havoc RPG", rate: 1.1, dmg: 115, splash: 3.4, rocket: true, mag: 3, reload: 2.5, spread: .01, speed: 3.7, col: 0xff4d4d, len: 1.0, tone: 220, want: 10}
   };
   const BLADES = {
@@ -21,19 +28,24 @@ const Arena = (() => {
     dagger: {id: "dagger", melee: true, name: "Twin Daggers", dmg: 21, swing: .22, range: 1.5, arc: 1.2, speed: 5.4, len: .42, col: 0xff4fa3},
     great: {id: "great", melee: true, name: "Titan Greatsword", dmg: 66, swing: .85, range: 2.6, arc: 1.9, speed: 3.9, len: 1.45, col: 0xffd23f},
     spear: {id: "spear", melee: true, name: "Storm Spear", dmg: 42, swing: .6, range: 3.1, arc: .7, speed: 4.4, len: 1.9, col: 0x39ff88},
-    axe: {id: "axe", melee: true, name: "Battle Axe", dmg: 54, swing: .7, range: 2.2, arc: 1.7, speed: 4.2, len: 1.1, col: 0xff8c1a}
+    axe: {id: "axe", melee: true, name: "Battle Axe", dmg: 54, swing: .7, range: 2.2, arc: 1.7, speed: 4.2, len: 1.1, col: 0xff8c1a},
+    rapier: {id: "rapier", melee: true, name: "Duelist Rapier", dmg: 26, swing: .28, range: 2.2, arc: .6, speed: 5.2, len: 1.05, col: 0xe8e8ff},
+    sabres: {id: "sabres", melee: true, name: "Twin Sabres", dmg: 27, swing: .3, range: 1.8, arc: 1.4, speed: 5.0, len: .8, col: 0xff3b30, dual: true},
+    machete: {id: "machete", melee: true, name: "Jungle Machete", dmg: 32, swing: .36, range: 1.7, arc: 1.5, speed: 5.0, len: .62, col: 0x39ff88},
+    hammer: {id: "hammer", melee: true, name: "Thunder Warhammer", dmg: 78, swing: 1.0, range: 2.2, arc: 1.6, speed: 3.7, len: 1.15, col: 0x39d0ff},
+    scythe: {id: "scythe", melee: true, name: "Reaper Scythe", dmg: 58, swing: .75, range: 2.8, arc: 2.1, speed: 4.1, len: 1.6, col: 0x9b59ff}
   };
   for (const W of Object.values(WEAPONS)) W.mag = W.id === "mini" ? 9999 : 60;
   WEAPONS.mini.heatPerShot = 1 / 130; WEAPONS.mini.cool = 5;
   // keys 1-5 pick a slot; pressing the same number again swaps to the second weapon in that slot
-  const GUN_SLOTS = [["pistol", "hand"], ["ar", "lmg"], ["smg"], ["sg", "gl"], ["mini", "rpg", "baz"]], BLADE_SLOTS = [["katana"], ["dagger"], ["great"], ["spear"], ["axe"]];
+  const GUN_SLOTS = [["pistol", "hand", "revolver", "mpistol"], ["ar", "raider", "lmg"], ["smg", "pdw"], ["sg", "dbl", "gl"], ["dmr", "sniper", "mini", "rpg", "baz"]], BLADE_SLOTS = [["katana", "rapier"], ["dagger", "sabres", "machete"], ["great", "hammer"], ["spear", "scythe"], ["axe"]];
   const slots = () => blades() ? BLADE_SLOTS : GUN_SLOTS;
   const DIFF = {
     easy: {hs: 0.03, cover: 0.12, flank: 0.2, label: "Easy", react: .75, err: .24, turn: 3, burst: [.35, .7], hp: 100, armor: 0, spd: .9, dash: .15, dodge: .05, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg"]},
-    normal: {hs: 0.07, cover: 0.3, flank: 0.45, label: "Normal", react: .36, err: .095, turn: 5.5, burst: [.5, 1], hp: 100, armor: 0, spd: 1, dash: .35, dodge: .15, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg", "mini"]},
-    hard: {hs: 0.12, cover: 0.45, flank: 0.65, label: "Hard", react: .18, err: .04, turn: 9, burst: [.7, 1.4], hp: 100, armor: 0, spd: 1.04, dash: .6, dodge: .3, guns: ["gl", "baz", "pistol", "hand", "ar", "smg", "lmg", "sg", "mini", "rpg"]},
-    extra: {hs: 0.16, cover: 0.55, flank: 0.75, label: "Extra hard", react: .12, err: .028, turn: 12, burst: [.9, 1.8], hp: 125, armor: 0, spd: 1.08, dash: .9, dodge: .45, guns: ["gl", "baz", "pistol", "hand", "ar", "lmg", "sg", "mini", "rpg"]},
-    nightmare: {hs: 0.22, cover: 0.65, flank: 0.85, label: "Nightmare", react: .07, err: .018, turn: 16, burst: [1.2, 2.4], hp: 150, armor: 100, spd: 1.15, dash: 1.3, dodge: .6, guns: ["gl", "baz", "pistol", "hand", "lmg", "sg", "mini", "rpg"]}
+    normal: {hs: 0.07, cover: 0.3, flank: 0.45, label: "Normal", react: .36, err: .095, turn: 5.5, burst: [.5, 1], hp: 100, armor: 0, spd: 1, dash: .35, dodge: .15, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg", "mini", "raider", "pdw", "dbl", "mpistol"]},
+    hard: {hs: 0.12, cover: 0.45, flank: 0.65, label: "Hard", react: .18, err: .04, turn: 9, burst: [.7, 1.4], hp: 100, armor: 0, spd: 1.04, dash: .6, dodge: .3, guns: ["gl", "baz", "pistol", "hand", "ar", "smg", "lmg", "sg", "mini", "rpg", "raider", "pdw", "dbl", "mpistol", "revolver", "dmr"]},
+    extra: {hs: 0.16, cover: 0.55, flank: 0.75, label: "Extra hard", react: .12, err: .028, turn: 12, burst: [.9, 1.8], hp: 125, armor: 0, spd: 1.08, dash: .9, dodge: .45, guns: ["gl", "baz", "pistol", "hand", "ar", "lmg", "sg", "mini", "rpg", "raider", "dbl", "revolver", "dmr", "sniper"]},
+    nightmare: {hs: 0.22, cover: 0.65, flank: 0.85, label: "Nightmare", react: .07, err: .018, turn: 16, burst: [1.2, 2.4], hp: 150, armor: 100, spd: 1.15, dash: 1.3, dodge: .6, guns: ["gl", "baz", "pistol", "hand", "lmg", "sg", "mini", "rpg", "raider", "dbl", "revolver", "dmr", "sniper"]}
   };
   /* ---------- maps: generated layouts ----------
      Ruined buildings are wall segments with doorways (walk through) and windows (shoot through, can't walk through).
@@ -302,13 +314,16 @@ const Arena = (() => {
     const sk = skinMats(skin), g = new THREE.Group(), poly = (sk && sk.poly) || S(0x34363b, {roughness: .55, metalness: .2}), metal = (sk && sk.metal) || S(0x4a4d53, {metalness: .75, roughness: .3}), fde = (sk && sk.poly) || S(0x9a8462, {roughness: .65}), dark = poly;
     let barrel = null, mz = W.len + .16, sightY = .09;
     const P = {ar: {rec: .4, bar: .2, hg: .28, mag: "curved", stock: "col", sight: "holo", fde: true, fg: true}, lmg: {rec: .48, bar: .32, hg: .34, mag: "box", stock: "fixed", sight: "red", bipod: true},
-      smg: {rec: .28, bar: .08, hg: .14, mag: "straight", stock: "fold", sight: "red"}, sg: {rec: .34, bar: .3, hg: .22, mag: "tube", stock: "fixed", sight: "iron", fde: true}}[W.id];
+      smg: {rec: .28, bar: .08, hg: .14, mag: "straight", stock: "fold", sight: "red"}, sg: {rec: .34, bar: .3, hg: .22, mag: "tube", stock: "fixed", sight: "iron", fde: true},
+      raider: {rec: .4, bar: .18, hg: .26, mag: "curved", stock: "fixed", sight: "iron", fde: true}, pdw: {rec: .24, bar: .06, hg: .12, mag: "straight", stock: "fold", sight: "holo"},
+      dbl: {rec: .3, bar: .42, hg: .22, mag: "tube", stock: "fixed", sight: "iron", fde: true}, dmr: {rec: .44, bar: .34, hg: .3, mag: "straight", stock: "fixed", sight: "scope", fde: true},
+      sniper: {rec: .5, bar: .5, hg: .3, mag: "box", stock: "fixed", sight: "scope", bipod: true}}[W.id];
     const sk2 = P && att && att.sight ? att.sight : P && P.sight;
     if (P) { const rec = P.rec, front = rec - .15, hgM = P.fde ? fde : poly;
       box(g, .068, .1, rec, metal, 0, 0, rec / 2 - .15); box(g, .05, .014, rec * .95, poly, 0, .057, rec / 2 - .16); for (let z = -.13; z < front - .02; z += .025) box(g, .052, .004, .008, metal, 0, .066, z);
       box(g, .02, .03, .05, metal, .04, .02, .02); // charging handle / ejection port cover
       box(g, .078, .082, P.hg, hgM, 0, .002, front + P.hg / 2); for (let k = 0; k < 3; k++) box(g, .08, .012, .04, poly, 0, -.03 + k * .025, front + P.hg * .3 + k * .05);
-      const bz = front + P.hg; cyl(g, .012, .012, P.bar, metal, 0, .005, bz + P.bar / 2, 10).rotation.x = Math.PI / 2; cyl(g, .02, .02, .06, poly, 0, .005, bz + P.bar + .03, 10).rotation.x = Math.PI / 2; mz = bz + P.bar + .07;
+      const bz = front + P.hg; cyl(g, .012, .012, P.bar, metal, 0, .005, bz + P.bar / 2, 10).rotation.x = Math.PI / 2; if (W.id === "dbl") { cyl(g, .016, .016, P.bar + P.hg, metal, -.017, .012, front + (P.bar + P.hg) / 2, 10).rotation.x = Math.PI / 2; cyl(g, .016, .016, P.bar + P.hg, metal, .017, .012, front + (P.bar + P.hg) / 2, 10).rotation.x = Math.PI / 2; } cyl(g, .02, .02, .06, poly, 0, .005, bz + P.bar + .03, 10).rotation.x = Math.PI / 2; mz = bz + P.bar + .07;
       if (P.mag === "curved") for (let k = 0; k < 3; k++) { const m = box(g, .045, .075, .07, poly, 0, -.085 - k * .062, .08 + k * .022); m.rotation.x = -.18 - k * .12; }
       if (P.mag === "straight") box(g, .035, .2, .045, poly, 0, -.14, .06); if (P.mag === "box") { box(g, .11, .14, .14, S(0x3a3d2c, {roughness: .7}), -.02, -.1, .08); box(g, .02, .05, .1, metal, .05, -.03, .08); }
       if (P.mag === "tube") cyl(g, .018, .018, P.hg + P.bar * .7, metal, 0, -.045, front + (P.hg + P.bar * .7) / 2, 10).rotation.x = Math.PI / 2;
@@ -350,8 +365,10 @@ const Arena = (() => {
     g.userData = Object.assign(g.userData, {flash, barrel, muzzle: new THREE.Vector3(0, .005, mz), sightY}); return g; }
   function bladeModel(W) { const g = new THREE.Group(), edge = glow(W.col, 2.2), steel = S(0xdfe6ee, {metalness: .75, roughness: .2}), grip = S(0x1d1f26, {roughness: .7}), gold = S(0xffc83d, {metalness: .7, roughness: .3});
     if (W.id === "axe") { cyl(g, .03, .03, W.len, S(0x5a3d22, {roughness: .8}), 0, W.len / 2 - .2, 0, 8); const head = box(g, .36, .26, .04, steel, .14, W.len - .28, 0); box(g, .02, .26, .05, edge, .32, W.len - .28, 0); box(g, .12, .08, .06, gold, -.06, W.len - .28, 0); }
+    else if (W.id === "scythe") { cyl(g, .025, .025, W.len, S(0x2d2233, {roughness: .8}), 0, W.len / 2 - .3, 0, 8); const bl = box(g, .5, .06, .02, steel, .22, W.len - .3, 0); bl.rotation.z = -.35; const ed = box(g, .5, .012, .026, edge, .22, W.len - .33, 0); ed.rotation.z = -.35; box(g, .08, .08, .05, gold, 0, W.len - .3, 0); }
+    else if (W.id === "hammer") { cyl(g, .03, .03, W.len, S(0x3b2a1a, {roughness: .8}), 0, W.len / 2 - .2, 0, 8); box(g, .34, .2, .2, steel, 0, W.len - .2, 0); box(g, .36, .03, .22, edge, 0, W.len - .2, 0); box(g, .08, .22, .22, gold, 0, W.len - .2, 0); }
     else if (W.id === "spear") { cyl(g, .025, .025, W.len, S(0x5a3d22, {roughness: .8}), 0, W.len / 2 - .3, 0, 8); const tip = new THREE.Mesh(new THREE.ConeGeometry(.06, .34, 4), steel); tip.position.y = W.len - .12; g.add(tip); box(g, .14, .03, .03, gold, 0, W.len - .3, 0); box(g, .012, .3, .012, edge, .045, W.len - .12, 0); }
-    else { const bw = W.id === "great" ? .14 : W.id === "dagger" ? .06 : .07; cyl(g, .028, .028, .22, grip, 0, -.02, 0, 8); box(g, W.id === "great" ? .36 : .2, .04, .06, gold, 0, .1, 0);
+    else { const bw = W.id === "great" ? .14 : W.id === "dagger" ? .06 : W.id === "machete" ? .1 : W.id === "rapier" ? .026 : W.id === "sabres" ? .055 : .07; if (W.id === "rapier") { const cup = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold); cup.position.y = .1; g.add(cup); } cyl(g, .028, .028, .22, grip, 0, -.02, 0, 8); box(g, W.id === "great" ? .36 : .2, .04, .06, gold, 0, .1, 0);
       const bl = box(g, bw, W.len, .022, steel, 0, .12 + W.len / 2, 0); box(g, .014, W.len * .92, .026, edge, bw / 2, .12 + W.len / 2, 0); const tip = new THREE.Mesh(new THREE.ConeGeometry(bw / 1.6, .12, 4), steel); tip.scale.z = .3; tip.position.y = .12 + W.len + .06; g.add(tip); }
     g.userData.tip = new THREE.Vector3(0, W.len, 0); return g; }
 
@@ -375,7 +392,7 @@ const Arena = (() => {
   }
   function attachWeapon(e) { const u = e.g.userData, W = e.W; for (const o of [e.gun, e.g2]) if (o && o.parent) o.parent.remove(o); e.g2 = null;
     if (W.melee) { e.gun = bladeModel(W); const hand = u.elbowR || u.armR; e.gun.position.set(0, hand === u.armR ? -.42 : (u.handY || -.22), .02); e.gun.rotation.x = .9; hand.add(e.gun);
-      if (W.id === "dagger") { e.g2 = bladeModel(W); e.g2.position.copy(e.gun.position); e.g2.rotation.x = .9; (u.elbowL || u.armL).add(e.g2); } }
+      if (W.id === "dagger" || W.dual) { e.g2 = bladeModel(W); e.g2.position.copy(e.gun.position); e.g2.rotation.x = .9; (u.elbowL || u.armL).add(e.g2); } }
     else { e.gun = gunModel(W, e.isBot ? null : ctx && ctx.camo, e.isBot ? null : attFor(W)); const gp = u.gunPos || [.08, .86, .12]; e.gun.position.set(gp[0], gp[1] + (W.small ? .04 : 0), gp[2] + (W.small ? .1 : 0)); e.g.add(e.gun); }
     e.gun.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
   function equip(e, id) { const W = blades() ? BLADES[id] : WEAPONS[id]; if (!W || W === e.W) return; if (!e.W.melee) e.ammo[e.W.id] = e.mag;
@@ -740,8 +757,8 @@ const Arena = (() => {
     if (!blades() && !see && ai.ls && ai.lsT > .6 && ai.lsT < 5 && b.nades > 0 && b.swap <= 0) { const dl = Math.hypot(ai.ls[0] - b.x, ai.ls[1] - b.z); if (dl > 5 && dl < 17 && rnd() < dt * .45) { b.yaw = Math.atan2(ai.ls[0] - b.x, ai.ls[1] - b.z); b.nades--; throwNade(b, {speed: Math.min(16, 5 + dl * .62), up: 4.6, fuse: 2.2, dmg: 120, splash: 4}); } }
     if (ai.cover > 0 && b.mines > 0 && rnd() < dt * .3) dropMine(b);
     b.wT -= dt; if (b.wT <= 0 && b.swap <= 0 && b.swingT <= 0) { b.wT = 2.5 + rnd() * 2.5; let pool;
-      if (blades()) pool = dist > 3 ? ["spear", "katana", "axe"] : dist < 1.7 ? ["dagger", "katana"] : ["katana", "axe", "great"];
-      else { const ok = Dd.guns; pool = (dist < 5 ? ["sg", "smg", "pistol"] : dist < 11 ? ["ar", "mini", "smg", "hand", "gl"] : ["lmg", "rpg", "baz", "ar", "hand"]).filter(id => ok.includes(id)); if (!pool.length) pool = ok; }
+      if (blades()) pool = dist > 3 ? ["spear", "katana", "axe", "scythe"] : dist < 1.7 ? ["dagger", "katana", "sabres", "machete", "rapier"] : ["katana", "axe", "great", "hammer", "machete"];
+      else { const ok = Dd.guns; pool = (dist < 5 ? ["sg", "smg", "pistol", "dbl", "pdw", "mpistol"] : dist < 11 ? ["ar", "mini", "smg", "hand", "gl", "raider", "revolver"] : ["lmg", "rpg", "baz", "ar", "hand", "dmr", "sniper"]).filter(id => ok.includes(id)); if (!pool.length) pool = ok; }
       if (!pool.includes(b.W.id)) equip(b, pick(pool)); }
     if (b.W.heatPerShot && b.over > 0 && b.swap <= 0 && rnd() < dt * 2) equip(b, pick(Dd.guns.filter(id => id !== "mini")));
     if (!b.W.melee && b.mag <= 0 && b.swap <= 0 && b.W.id !== "pistol" && Dd.guns.includes("pistol") && rnd() < .5) equip(b, "pistol");
