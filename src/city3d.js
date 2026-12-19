@@ -438,7 +438,7 @@ const City = (() => {
   function enter(b) {
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
     if (b.room === "arena" && typeof Arena !== "undefined" && Arena) { P.x = wx(b.dc); P.z = wz(b.ar); save(); mode = "arena"; room = b; keys = {}; path = []; overlays();
-      Arena.start({cv, host, blocky, me: ME, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, keys: () => keys, exit: exitRoom}); return; }
+      Arena.start({cv, host, blocky, me: ME, shirt: (SHOP.find(x => x.id === cfg().outfit && owned(x.id)) || {}).color, camo: (SHOP.find(x => x.id === cfg().camo && owned(x.id)) || {}).skin, keys: () => keys, exit: exitRoom}); return; }
     onEnterBuilding(b);
     if (b.id === "shop") S.shopTab = "home"; if (b.id === "garage") S.shopTab = "garage"; P.x = wx(b.dc); P.z = wz(b.ar); P.yaw = b.face === "s" ? 0 : Math.PI; save(); mode = "room"; room = b; roomScene = buildRoom(b); keys = {}; path = []; overlays(); }
   function exitRoom() { lastRoom = room; if (mode === "arena" && Arena) Arena.stop();

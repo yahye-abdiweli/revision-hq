@@ -254,8 +254,17 @@ const Arena = (() => {
   /* ---------- weapon models ---------- */
   let _flashTex; function flashTex() { if (_flashTex) return _flashTex; _flashTex = tex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 2, 64, 64, 60); gr.addColorStop(0, "rgba(255,255,230,1)"); gr.addColorStop(.3, "rgba(255,200,80,.9)"); gr.addColorStop(1, "rgba(255,120,0,0)"); g.fillStyle = gr; g.beginPath();
       for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? 22 : 62; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill(); }); return _flashTex; }
-  function gunModel(W) {
-    const g = new THREE.Group(), poly = S(0x34363b, {roughness: .55, metalness: .2}), metal = S(0x4a4d53, {metalness: .75, roughness: .3}), fde = S(0x9a8462, {roughness: .65}), dark = poly;
+  const SKINS = {}; function skinMats(id) { if (!id) return null; if (SKINS[id]) return SKINS[id]; let poly = null, metal = null;
+    const tex = draw => { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d"); draw(g); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; };
+    if (id === "desert") poly = S(0xffffff, {map: Avatar.camoTex("#b49a6a", ["#8c744c", "#d6c49a", "#6e5d3e"]), roughness: .8});
+    else if (id === "digital") poly = S(0xffffff, {map: tex(g => { const c = ["#5d6670", "#3c434b", "#8a939c", "#24292e"]; for (let y = 0; y < 128; y += 8) for (let x = 0; x < 128; x += 8) { g.fillStyle = c[(Math.random() * 4) | 0]; g.fillRect(x, y, 8, 8); } }), roughness: .7});
+    else if (id === "tiger") poly = S(0xffffff, {map: tex(g => { g.fillStyle = "#e07b1a"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#151515"; for (let i = 0; i < 9; i++) { const x = i * 15 + Math.random() * 6; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 18, 40, x - 12, 80, x + 8, 128); g.lineTo(x + 14, 128); g.bezierCurveTo(x - 4, 80, x + 24, 40, x + 7, 0); g.fill(); } }), roughness: .6});
+    else if (id === "gold") { poly = S(0xffc93c, {metalness: .55, roughness: .26, emissive: 0x4a3000, emissiveIntensity: .55}); metal = S(0xd9a520, {metalness: .55, roughness: .32, emissive: 0x332000, emissiveIntensity: .45}); }
+    else if (id === "diamond") { poly = S(0xaeeeff, {metalness: .2, roughness: .06, emissive: 0x2a8fb5, emissiveIntensity: .45}); metal = S(0xe8fbff, {metalness: .3, roughness: .08, emissive: 0x5fb8d8, emissiveIntensity: .3}); }
+    if (poly && poly.map && !metal) { metal = poly.clone(); metal.color.setScalar(.72); metal.metalness = .35; metal.roughness = .5; }
+    return (SKINS[id] = {poly, metal}); }
+  function gunModel(W, skin) {
+    const sk = skinMats(skin), g = new THREE.Group(), poly = (sk && sk.poly) || S(0x34363b, {roughness: .55, metalness: .2}), metal = (sk && sk.metal) || S(0x4a4d53, {metalness: .75, roughness: .3}), fde = (sk && sk.poly) || S(0x9a8462, {roughness: .65}), dark = poly;
     let barrel = null, mz = W.len + .16, sightY = .09;
     const P = {ar: {rec: .4, bar: .2, hg: .28, mag: "curved", stock: "col", sight: "holo", fde: true, fg: true}, lmg: {rec: .48, bar: .32, hg: .34, mag: "box", stock: "fixed", sight: "red", bipod: true},
       smg: {rec: .28, bar: .08, hg: .14, mag: "straight", stock: "fold", sight: "red"}, sg: {rec: .34, bar: .3, hg: .22, mag: "tube", stock: "fixed", sight: "iron", fde: true}}[W.id];
@@ -324,7 +333,7 @@ const Arena = (() => {
   function attachWeapon(e) { const u = e.g.userData, W = e.W; for (const o of [e.gun, e.g2]) if (o && o.parent) o.parent.remove(o); e.g2 = null;
     if (W.melee) { e.gun = bladeModel(W); const hand = u.elbowR || u.armR; e.gun.position.set(0, hand === u.armR ? -.42 : (u.handY || -.22), .02); e.gun.rotation.x = .9; hand.add(e.gun);
       if (W.id === "dagger") { e.g2 = bladeModel(W); e.g2.position.copy(e.gun.position); e.g2.rotation.x = .9; (u.elbowL || u.armL).add(e.g2); } }
-    else { e.gun = gunModel(W); const gp = u.gunPos || [.08, .86, .12]; e.gun.position.set(gp[0], gp[1] + (W.small ? .04 : 0), gp[2] + (W.small ? .1 : 0)); e.g.add(e.gun); }
+    else { e.gun = gunModel(W, e.isBot ? null : ctx && ctx.camo); const gp = u.gunPos || [.08, .86, .12]; e.gun.position.set(gp[0], gp[1] + (W.small ? .04 : 0), gp[2] + (W.small ? .1 : 0)); e.g.add(e.gun); }
     e.gun.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
   function equip(e, id) { const W = blades() ? BLADES[id] : WEAPONS[id]; if (!W || W === e.W) return; if (!e.W.melee) e.ammo[e.W.id] = e.mag;
     e.W = W; e.mag = W.melee ? 0 : (e.ammo[id] != null ? e.ammo[id] : W.mag); e.rel = 0; e.spin = 0; e.swingT = 0; e.cd = 0; e.swap = .35; attachWeapon(e);
@@ -950,7 +959,7 @@ const Arena = (() => {
   function showNP(nm) { const np = overlay && overlay.querySelector(".np"); if (!np || !nm) return; np.textContent = `♪  NOW PLAYING  ·  ${nm.toUpperCase()}  ·  N = next`; np.className = "np"; void np.offsetWidth; np.className = "np on"; }
   function endIntro() { introT = 0; icv = null; const el = overlay && overlay.querySelector(".intro"); if (el) { el.className = "intro"; el.innerHTML = ""; } banner("FIGHT!", "#ffd23f"); showNP(Music.start()); Music.duck(false); }
   /* ---------- first person ---------- */
-  function buildVM() { if (vm) { cam.remove(vm); vm = null; } const me = ents[0]; if (!me) return; vm = new THREE.Group(); const W = me.W, model = W.melee ? bladeModel(W) : gunModel(W);
+  function buildVM() { if (vm) { cam.remove(vm); vm = null; } const me = ents[0]; if (!me) return; vm = new THREE.Group(); const W = me.W, model = W.melee ? bladeModel(W) : gunModel(W, ctx && ctx.camo);
     const camo = typeof Avatar !== "undefined" && Avatar && Avatar.camoTex ? new THREE.MeshStandardMaterial({map: Avatar.camoTex("#8f7b58", ["#6b5a3c", "#4d462e", "#b09a72"]), roughness: .95}) : S(0x6b6548), glove = S(0x2a2620, {roughness: .8}), RB = (w, h, d, r) => typeof Avatar !== "undefined" && Avatar ? Avatar.rbox(w, h, d, r) : new THREE.BoxGeometry(w, h, d);
     const hand = (p, fore) => { const h = new THREE.Group(); h.add(new THREE.Mesh(RB(.07, .075, .1, .03), glove)); for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(RB(.017, .022, .05, .008), glove); f.position.set(-.026 + i * .017, -.035, .045); h.add(f); } const th = new THREE.Mesh(RB(.022, .024, .055, .01), glove); th.position.set(fore ? -.04 : .04, .005, .02); h.add(th);
       h.position.copy(p); model.add(h); const arm = new THREE.Mesh(RB(.085, .085, .55, .035), camo); arm.position.set(p.x + (fore ? -.12 : .08), p.y - .14, p.z - .27); arm.rotation.set(.5, fore ? .42 : -.22, 0); model.add(arm); };

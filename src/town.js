@@ -30,8 +30,23 @@ const SHOP = [
   {id: "gym_rack", cat: "city", name: "Gym: squat rack", note: "", price: 1200, lvl: 4},
   {id: "billboard", cat: "city", name: "Your own billboard", note: "Shows your weight goal over the bay", price: 3500, lvl: 6},
   {id: "fountain", cat: "city", name: "Plaza fountain", note: "", price: 6000, lvl: 8},
-  {id: "uni_wing", cat: "city", name: "Uni tower: new wing", note: "", price: 25000, lvl: 11}
+  {id: "uni_wing", cat: "city", name: "Uni tower: new wing", note: "", price: 25000, lvl: 11},
+  {id: "camo_desert", cat: "arena", name: "Desert camo", note: "Sand and stone pattern on every gun", price: 150, lvl: 2, skin: "desert"},
+  {id: "camo_digital", cat: "arena", name: "Digital camo", note: "Urban pixel pattern", price: 450, lvl: 3, skin: "digital"},
+  {id: "camo_tiger", cat: "arena", name: "Tiger stripe", note: "Orange and black", price: 1200, lvl: 5, skin: "tiger"},
+  {id: "camo_gold", cat: "arena", name: "Gold camo", note: "Polished gold, every gun", price: 4000, lvl: 8, skin: "gold"},
+  {id: "camo_diamond", cat: "arena", name: "Diamond camo", note: "Ice-blue crystal finish", price: 15000, lvl: 12, skin: "diamond"}
 ];
+const ICON = {desk: "🖥️", lamp: "💡", plant: "🪴", poster: "🎓", rug: "🟫", shelf: "📚", chair: "🛋️", tv: "📺", bed: "🛏️", window: "🪟", car_hatch: "🚗", car_coupe: "🏎️", car_ev: "🚘", car_hyper: "🏁", fit_hoodie: "🧥", fit_varsity: "🧥", fit_suit: "👔", fit_gold: "🥇", palms: "🌴", gym_rack: "🏋️", billboard: "🪧", fountain: "⛲", uni_wing: "🏛️", camo_desert: "🏜️", camo_digital: "👾", camo_tiger: "🐯", camo_gold: "🔱", camo_diamond: "💎"};
+const RARITY = [[100, "Common", "#9aa3b2"], [500, "Uncommon", "#4cd964"], [2000, "Rare", "#3aa0ff"], [10000, "Epic", "#b45cff"], [Infinity, "Legendary", "#ffb21e"]];
+const rarityOf = s => RARITY.find(r => s.price < r[0]);
+const DEAL = .15, FULL_DAY = () => 4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone;
+/* one hero item a day (deterministic from the date), 15% off; skips things you own */
+function featured() { const d = ds(new Date()); let h = 7; for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) >>> 0; for (let k = 0; k < SHOP.length; k++) { const it = SHOP[(h + k) % SHOP.length]; if (!owned(it.id)) return it; } return null; }
+const priceOf = it => { const f = featured(); return f && f.id === it.id ? Math.round(it.price * (1 - DEAL)) : it.price; };
+/* daily supply drop: unlocks once a uni block is ticked today, grows with the bed streak */
+function uniDoneToday() { const d = ds(new Date()); return itemsFor(d).some(it => it.cat === "uni" && statusOf(it, d).s === "done"); }
+function dropReward(streak) { return {coins: 10 + 2 * Math.min(10, streak || 0), xp: 20}; }
 const XP = {uni: 30, rules: 10, health: 10, money: 5, allDone: 50, perStudyMin: 1 / 3, studyCap: 40, scoreCap: 60, mock: 100, mockFirst: 100};
 const COIN = {uni: 40, rules: 12, health: 10, money: 15, allDone: 60, mock: 250};
 // Big one-off rewards. Ticked in the Bank (config/main.milestones = [{id, date}]).
@@ -88,7 +103,8 @@ function economy() {
   for (const m of (cfg().milestones || [])) { const M = MILESTONES.find(x => x.id === m.id); if (M) { xp += M.xp; coins += M.coins; } }
   const br = bookRewards(cfg().books); xp += br.xp; coins += br.coins;
   for (const [d, a] of Object.entries(cfg().arena || {})) { xp += a.x || 0; coins += a.c || 0; if (log[d]) { log[d].xp += a.x || 0; log[d].coins += a.c || 0; } }
-  const spent = (cfg().purchases || []).reduce((t, p) => t + ((SHOP.find(s => s.id === p.id) || {}).price || 0), 0);
+  for (const [d, r] of Object.entries(cfg().drops || {})) { xp += r.xp || 0; coins += r.coins || 0; if (log[d]) { log[d].xp += r.xp || 0; log[d].coins += r.coins || 0; } }
+  const spent = (cfg().purchases || []).reduce((t, p) => t + (p.paid != null ? p.paid : ((SHOP.find(s => s.id === p.id) || {}).price || 0)), 0);
   const level = Math.floor((Math.sqrt(1 + 8 * xp / 100) - 1) / 2) + 1;
   const base = 100 * (level - 1) * level / 2, next = 100 * level * (level + 1) / 2;
   return {xp, coins: coins - spent, earned: coins, level, into: xp - base, need: next - base, streak, best, log};
@@ -282,21 +298,46 @@ function vHome() {
     <h2>Sleep and caffeine</h2>${items.map(it => { const st = statusOf(it, S.date); return `<div class="item"><div class="txt">${esc(it.text)}</div><span class="st ${st.s || "open"}">${st.s === "done" ? "Done" : st.s === "missed" ? "Missed" : "Open"}</span><button class="sm" data-set="done" data-id="${esc(it.id)}">Done</button><button class="sm" data-set="missed" data-id="${esc(it.id)}">Missed</button>${st.s === "missed" ? `<div class="reason"><input id="r_${esc(it.id)}" placeholder="What happened? (required)" value="${esc(st.reason)}"><button class="sm" data-reason="${esc(it.id)}">Save reason</button></div>` : ""}</div>`; }).join("")}
     <p class="small">Bed streak: ${e.streak} night${e.streak === 1 ? "" : "s"} (best ${e.best}).</p>`;
 }
-function vShop() {
-  const e = economy(), tab = S.shopTab || "home", tabs = [["home", "Home"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["city", "City"]];
-  const outfit = cfg().outfit;
-  return `<h2>Your life</h2><p class="small muted">Every car you buy parks outside your garage. Outfits change how you look in the city.</p>
-    <p>🪙 <b>${fmtC(e.coins)}</b> · Level ${e.level}</p>
-    <div class="shoptabs">${tabs.map(([k, l]) => `<button data-shoptab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    <div class="cards">` + SHOP.filter(s => s.cat === tab).map(s => {
-    const have = owned(s.id), locked = e.level < s.lvl, need = s.price - e.coins;
-    const btn = have ? (s.cat === "wardrobe" ? (outfit === s.id ? `<span class="st done">Wearing</span>` : `<button class="sm main" data-wear="${s.id}">Wear</button>`) : `<span class="st done">Owned</span>`)
-      : locked ? `<button class="sm" disabled>Level ${s.lvl}</button>` : need > 0 ? `<button class="sm" disabled>Need ${fmtC(need)} more</button>` : `<button class="sm main" data-buy="${s.id}">Buy</button>`;
-    return `<div class="card"><b>${esc(s.name)}</b><span class="small muted">${esc(s.note || "")}</span><span class="price">🪙 ${fmtC(s.price)}</span>${btn}</div>`;
-  }).join("") + `</div>` + earnCard();
-}
+function shopCSS() { if (document.getElementById("shopcss")) return; const st = document.createElement("style"); st.id = "shopcss"; st.textContent = `
+.shopbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 10px}.shopbar .bal{font:800 1.25rem system-ui;color:#ffd23f}.shopbar .lv{padding:3px 9px;border-radius:99px;background:#2a2548;font-weight:700;font-size:.85rem}
+.goal{padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#221d40,#1a1733);border:1px solid #3a3460;margin-bottom:10px}.goal .bar,.sc .bar{height:8px;border-radius:99px;background:#2a2548;overflow:hidden;margin:6px 0 3px}.goal .bar i,.sc .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd23f,#ff9f1c)}
+.hero{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;padding:14px;border-radius:16px;margin-bottom:10px;border:2px solid var(--rc);background:radial-gradient(circle at 15% 50%,color-mix(in srgb,var(--rc) 35%,transparent),#15122b 70%);box-shadow:0 0 24px color-mix(in srgb,var(--rc) 35%,transparent)}
+.hero .hic{font-size:68px;text-align:center;filter:drop-shadow(0 6px 10px #0009);animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}.hero .tag{display:inline-block;font:800 .72rem system-ui;letter-spacing:2px;padding:3px 8px;border-radius:6px;background:#ffd23f;color:#1a1530;margin-right:6px}
+.hero .was{text-decoration:line-through;color:#8a85a8;margin-right:6px}.hero h3{margin:6px 0 2px}
+.drop{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px dashed #5d5592;margin-bottom:10px;background:#17142e}.drop .dic{font-size:30px}.drop.ready{border:1px solid #4cd964;background:linear-gradient(90deg,#173326,#17142e)}.drop.ready .dic{animation:bob 1.4s ease-in-out infinite}
+.scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.sc{position:relative;display:grid;gap:4px;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rc) 55%,#3a3460);background:linear-gradient(170deg,color-mix(in srgb,var(--rc) 22%,#1a1733),#1a1733 55%);transition:transform .12s}.sc:hover{transform:translateY(-2px)}
+.sc .ic{font-size:40px;text-align:center;padding:6px 0;filter:drop-shadow(0 4px 6px #0008)}.sc .rar{font:800 .66rem system-ui;letter-spacing:2px;color:var(--rc)}.sc .price{color:#ffd23f;font-weight:700}.sc.own{opacity:.78}.sc.lock .ic{filter:grayscale(1) brightness(.6)}
+.star{position:absolute;top:6px;right:6px;background:none;border:0;font-size:18px;color:#5d5592;cursor:pointer;padding:2px}.star.on{color:#ffd23f}
+.buymodal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#0009;animation:fadein .2s}.buymodal .box{text-align:center;padding:24px 28px;border-radius:18px;border:2px solid var(--rc);background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--rc) 40%,#15122b),#15122b 70%);max-width:320px;box-shadow:0 0 40px color-mix(in srgb,var(--rc) 50%,transparent);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.buymodal .bic{font-size:80px}@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes fadein{from{opacity:0}}.buymodal .rar{font:800 .75rem system-ui;letter-spacing:3px;color:var(--rc)}.buymodal .row{display:flex;gap:8px;justify-content:center;margin-top:12px}`; document.head.appendChild(st); }
+function endsIn() { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s2 = Math.max(0, (m - n) / 1000 | 0); return `${s2 / 3600 | 0}h ${String((s2 % 3600) / 60 | 0).padStart(2, "0")}m`; }
+function vShop() { shopCSS();
+  const e = economy(), tab = S.shopTab || "home", tabs = [["home", "Home"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["arena", "Arena camos"], ["city", "City"]], c0 = cfg(), outfit = c0.outfit, camo = c0.camo, fd = FULL_DAY();
+  const days = n => n <= 0 ? "" : `≈ ${Math.ceil(n / fd)} full revision day${Math.ceil(n / fd) === 1 ? "" : "s"}`;
+  const btnFor = (s, pr) => { const have = owned(s.id), locked = e.level < s.lvl, need = pr - e.coins;
+    if (have) { if (s.cat === "wardrobe") return outfit === s.id ? `<span class="st done">Wearing</span>` : `<button class="sm main" data-wear="${s.id}">Wear</button>`; if (s.cat === "arena") return camo === s.id ? `<span class="st done">Equipped</span> <button class="sm" data-camo="">Remove</button>` : `<button class="sm main" data-camo="${s.id}">Equip</button>`; return `<span class="st done">Owned</span>`; }
+    return locked ? `<button class="sm" disabled>Unlocks at level ${s.lvl}</button>` : need > 0 ? `<button class="sm" disabled>Need ${fmtC(need)} more</button>` : `<button class="sm main" data-buy="${s.id}">Buy · 🪙 ${fmtC(pr)}</button>`; };
+  const bar = (pr, s) => owned(s.id) || pr <= e.coins ? "" : `<div class="bar"><i style="width:${Math.min(100, Math.max(2, e.coins / pr * 100)).toFixed(1)}%"></i></div><span class="small muted">${days(pr - e.coins)}</span>`;
+  const wish = SHOP.find(x => x.id === c0.wish && !owned(x.id));
+  const goal = wish ? (() => { const pr = priceOf(wish), pc = Math.min(100, e.coins / pr * 100); return `<div class="goal"><b>⭐ Saving for: ${ICON[wish.id] || ""} ${esc(wish.name)}</b> <span class="small muted">· 🪙 ${fmtC(Math.min(e.coins, pr))} / ${fmtC(pr)} (${pc.toFixed(0)}%)</span><div class="bar"><i style="width:${Math.max(2, pc).toFixed(1)}%"></i></div><span class="small muted">${pr <= e.coins ? (e.level < wish.lvl ? `You have the coins. Reach level ${wish.lvl} to unlock it.` : "You can afford it now.") : `${fmtC(pr - e.coins)} to go, ${days(pr - e.coins)}.`}</span>${pr <= e.coins && e.level >= wish.lvl ? ` ${btnFor(wish, pr)}` : ""}</div>`; })()
+    : `<div class="goal small muted">Tap ☆ on any item to set it as your savings goal.</div>`;
+  const f = featured(), hero = f ? (() => { const r = rarityOf(f), pr = priceOf(f); return `<div class="hero" style="--rc:${r[2]}"><div class="hic">${ICON[f.id] || "🎁"}</div><div><span class="tag">FEATURED TODAY</span><span class="tag" style="background:#ff4d6d;color:#fff">−${DEAL * 100}%</span><span class="small muted">ends in <span data-endsin>${endsIn()}</span></span>
+      <h3>${esc(f.name)}</h3><span class="rar" style="font:800 .7rem system-ui;letter-spacing:2px;color:${r[2]}">${r[1].toUpperCase()} · ${({home: "Home", garage: "Garage", wardrobe: "Wardrobe", arena: "Arena camo", city: "City"})[f.cat]}</span><div class="small muted">${esc(f.note || "")}</div>
+      <div style="margin:6px 0"><span class="was">🪙 ${fmtC(f.price)}</span><b style="color:#ffd23f">🪙 ${fmtC(pr)}</b></div>${bar(pr, f)}${btnFor(f, pr)}</div></div>`; })() : "";
+  const today = ds(new Date()), got = (c0.drops || {})[today], rw = dropReward(e.streak), ready = !got && uniDoneToday();
+  const drop = `<div class="drop ${ready ? "ready" : ""}"><span class="dic">${got ? "📦" : ready ? "🎁" : "🔒"}</span><div style="flex:1"><b>Daily supply drop</b><br><span class="small muted">${got ? `Claimed today: +${got.coins} coins, +${got.xp} XP. Next one tomorrow.` : ready ? `Ready: +${rw.coins} coins, +${rw.xp} XP (bigger with your bed streak).` : `Unlocks after you tick your first uni block today. Worth +${rw.coins} coins.`}</span></div>${ready ? `<button class="sm main" data-claimdrop="1">Claim</button>` : ""}</div>`;
+  const cards = SHOP.filter(s => s.cat === tab).map(s => { const r = rarityOf(s), pr = priceOf(s), have = owned(s.id), locked = !have && e.level < s.lvl, deal = f && f.id === s.id;
+    return `<div class="sc ${have ? "own" : ""} ${locked ? "lock" : ""}" style="--rc:${r[2]}">${have ? "" : `<button class="star ${c0.wish === s.id ? "on" : ""}" data-wish="${s.id}" title="Save for this">${c0.wish === s.id ? "★" : "☆"}</button>`}<div class="ic">${ICON[s.id] || "🎁"}</div><span class="rar">${r[1].toUpperCase()}${deal ? " · −15% TODAY" : ""}</span><b>${esc(s.name)}</b><span class="small muted">${esc(s.note || "")}</span>
+      <span class="price">🪙 ${fmtC(pr)}${deal ? ` <s class="small muted">${fmtC(s.price)}</s>` : ""}</span>${bar(pr, s)}${btnFor(s, pr)}</div>`; }).join("");
+  return `<h2>Shop</h2><div class="shopbar"><span class="bal">🪙 ${fmtC(e.coins)}</span><span class="lv">Level ${e.level}</span><span class="small muted">1 coin ≈ £1 · a full revision day ≈ ${fmtC(fd)}</span></div>${drop}${goal}${hero}
+    <div class="shoptabs">${tabs.map(([k, l]) => `<button data-shoptab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="scards">${cards}</div>` + earnCard(); }
+function buyModal(it, paid) { shopCSS(); const r = rarityOf(it), where = {home: "It's in your room now. Open Home in the city to see it.", garage: "Parked outside your garage in the city.", wardrobe: "Wear it from the Wardrobe tab.", arena: "Equip it, then press 4 for the Arena: every gun you hold gets it.", city: "It's in the city now."}[it.cat];
+  const m = document.createElement("div"); m.className = "buymodal"; m.innerHTML = `<div class="box" style="--rc:${r[2]}"><div class="rar">${r[1].toUpperCase()} UNLOCKED</div><div class="bic">${ICON[it.id] || "🎁"}</div><h3 style="margin:4px 0">${esc(it.name)}</h3><div class="small muted">Paid 🪙 ${fmtC(paid)}</div><p class="small">${where}</p>
+    <div class="row">${it.cat === "wardrobe" ? `<button class="sm main" data-wear="${it.id}">Wear now</button>` : it.cat === "arena" ? `<button class="sm main" data-camo="${it.id}">Equip now</button>` : ""}<button class="sm" data-closebuy="1">Nice</button></div></div>`; document.body.appendChild(m); }
+setInterval(() => { const el = document.querySelector("[data-endsin]"); if (el) el.textContent = endsIn(); }, 30000);
 function earnCard() {
-  return `<details class="earn"><summary>How coins are earned</summary><p class="small muted">1 coin ≈ £1, so prices follow real life. A fully done revision day ≈ ${fmtC(4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone)} coins. The Arena and errands pay nothing.</p>
+  return `<details class="earn"><summary>How coins are earned</summary><p class="small muted">1 coin ≈ £1, so prices follow real life. A fully done revision day ≈ ${fmtC(4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone)} coins. The Arena pays a little, capped daily. Errands pay Rep, not coins.</p>
     <table class="small"><tr><td>Uni block</td><td>${COIN.uni}</td></tr><tr><td>Sleep rule kept</td><td>${COIN.rules}</td></tr><tr><td>Health target hit</td><td>${COIN.health}</td></tr><tr><td>Money rule kept</td><td>${COIN.money}</td></tr><tr><td>Everything done in a day</td><td>+${COIN.allDone}</td></tr>
     <tr><td>Mock / past paper sat</td><td>${fmtC(COIN.mock)}</td></tr><tr><td>First book of the month</td><td>${fmtC(BOOK_REWARD.first.coins)}</td></tr><tr><td>Each extra book that month</td><td>${fmtC(BOOK_REWARD.extra.coins)}</td></tr><tr><td>Arena match (at least 1 kill)</td><td>${ARENA.play.coins}</td></tr><tr><td>Arena win (easy → nightmare, ×1.5 in FFA/TDM)</td><td>${ARENA.win.easy}–${ARENA.win.nightmare}</td></tr><tr><td>Arena daily cap</td><td>${ARENA.capCoins} coins · ${ARENA.capXp} XP</td></tr>
     ${MILESTONES.map(m => `<tr><td>${esc(m.name)}</td><td>${fmtC(m.coins)}</td></tr>`).join("")}</table></details>`;
@@ -310,14 +351,20 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 document.addEventListener("click", e => {
   const g = e.target.closest(".bld"); if (g) { S.tab = g.dataset.tab; location.hash = S.tab; render(); return; }
   const b = e.target.closest("button[data-buy]"); if (!b) return;
-  const it = SHOP.find(s => s.id === b.dataset.buy), ec = economy();
-  if (!it || owned(it.id) || ec.coins < it.price || ec.level < it.lvl) return;
-  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to buy"; return; }
-  const c = JSON.parse(JSON.stringify(cfg())); c.purchases = (c.purchases || []).concat({id: it.id, at: Date.now()}); saveCfg(c); if (typeof City !== "undefined" && City) City.rebuild();
+  const it = SHOP.find(s => s.id === b.dataset.buy), ec = economy(), pr = it ? priceOf(it) : 0;
+  if (!it || owned(it.id) || ec.coins < pr || ec.level < it.lvl) return;
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = `Tap again: spend 🪙 ${fmtC(pr)}`; return; }
+  const c = JSON.parse(JSON.stringify(cfg())); c.purchases = (c.purchases || []).concat({id: it.id, at: Date.now(), paid: pr}); if (c.wish === it.id) delete c.wish; saveCfg(c); if (typeof City !== "undefined" && City) City.rebuild(); buyModal(it, pr);
+});
+document.addEventListener("click", e => { const q = sel => e.target.closest && e.target.closest(sel);
+  const cl = q("[data-closebuy]"); if (cl) { const m = cl.closest(".buymodal"); if (m) m.remove(); return; }
+  const wb = q("button[data-wish]"); if (wb) { const c = JSON.parse(JSON.stringify(cfg())); if (c.wish === wb.dataset.wish) delete c.wish; else c.wish = wb.dataset.wish; saveCfg(c); return; }
+  const cb = q("button[data-camo]"); if (cb) { const c = JSON.parse(JSON.stringify(cfg())); if (cb.dataset.camo) c.camo = cb.dataset.camo; else delete c.camo; saveCfg(c); const m = cb.closest(".buymodal"); if (m) m.remove(); toast(cb.dataset.camo ? "Camo equipped. It shows next time you enter the Arena." : "Camo removed."); return; }
+  const db = q("button[data-claimdrop]"); if (db) { const today = ds(new Date()), c = JSON.parse(JSON.stringify(cfg())); c.drops = c.drops || {}; if (c.drops[today] || !uniDoneToday()) return; const rw = dropReward(economy().streak); c.drops[today] = rw; saveCfg(c); toast(`Supply drop: +${rw.coins} coins, +${rw.xp} XP`); return; }
 });
 document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("button[data-shoptab]"); if (t) { S.shopTab = t.dataset.shoptab; render(); return; }
-  const w = e.target.closest && e.target.closest("button[data-wear]"); if (w) { const c = JSON.parse(JSON.stringify(cfg())); c.outfit = w.dataset.wear; saveCfg(c); if (typeof City !== "undefined" && City) City.rebuild(); }
+  const w = e.target.closest && e.target.closest("button[data-wear]"); if (w) { const m = w.closest(".buymodal"); if (m) m.remove(); const c = JSON.parse(JSON.stringify(cfg())); c.outfit = w.dataset.wear; saveCfg(c); if (typeof City !== "undefined" && City) City.rebuild(); }
 });
 document.addEventListener("keydown", e => { const g = e.target.closest && e.target.closest(".bld"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); g.dispatchEvent(new MouseEvent("click", {bubbles: true})); } });
 
