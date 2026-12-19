@@ -29,11 +29,11 @@ const Arena = (() => {
   const GUN_SLOTS = [["pistol", "hand"], ["ar", "lmg"], ["smg"], ["sg", "gl"], ["mini", "rpg", "baz"]], BLADE_SLOTS = [["katana"], ["dagger"], ["great"], ["spear"], ["axe"]];
   const slots = () => blades() ? BLADE_SLOTS : GUN_SLOTS;
   const DIFF = {
-    easy: {label: "Easy", react: .75, err: .24, turn: 3, burst: [.35, .7], hp: 100, armor: 0, spd: .9, dash: .15, dodge: .05, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg"]},
-    normal: {label: "Normal", react: .36, err: .095, turn: 5.5, burst: [.5, 1], hp: 100, armor: 0, spd: 1, dash: .35, dodge: .15, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg", "mini"]},
-    hard: {label: "Hard", react: .18, err: .04, turn: 9, burst: [.7, 1.4], hp: 100, armor: 0, spd: 1.04, dash: .6, dodge: .3, guns: ["gl", "baz", "pistol", "hand", "ar", "smg", "lmg", "sg", "mini", "rpg"]},
-    extra: {label: "Extra hard", react: .12, err: .028, turn: 12, burst: [.9, 1.8], hp: 125, armor: 0, spd: 1.08, dash: .9, dodge: .45, guns: ["gl", "baz", "pistol", "hand", "ar", "lmg", "sg", "mini", "rpg"]},
-    nightmare: {label: "Nightmare", react: .07, err: .018, turn: 16, burst: [1.2, 2.4], hp: 150, armor: 100, spd: 1.15, dash: 1.3, dodge: .6, guns: ["gl", "baz", "pistol", "hand", "lmg", "sg", "mini", "rpg"]}
+    easy: {hs: 0.03, cover: 0.12, flank: 0.2, label: "Easy", react: .75, err: .24, turn: 3, burst: [.35, .7], hp: 100, armor: 0, spd: .9, dash: .15, dodge: .05, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg"]},
+    normal: {hs: 0.07, cover: 0.3, flank: 0.45, label: "Normal", react: .36, err: .095, turn: 5.5, burst: [.5, 1], hp: 100, armor: 0, spd: 1, dash: .35, dodge: .15, guns: ["pistol", "hand", "ar", "smg", "lmg", "sg", "mini"]},
+    hard: {hs: 0.12, cover: 0.45, flank: 0.65, label: "Hard", react: .18, err: .04, turn: 9, burst: [.7, 1.4], hp: 100, armor: 0, spd: 1.04, dash: .6, dodge: .3, guns: ["gl", "baz", "pistol", "hand", "ar", "smg", "lmg", "sg", "mini", "rpg"]},
+    extra: {hs: 0.16, cover: 0.55, flank: 0.75, label: "Extra hard", react: .12, err: .028, turn: 12, burst: [.9, 1.8], hp: 125, armor: 0, spd: 1.08, dash: .9, dodge: .45, guns: ["gl", "baz", "pistol", "hand", "ar", "lmg", "sg", "mini", "rpg"]},
+    nightmare: {hs: 0.22, cover: 0.65, flank: 0.85, label: "Nightmare", react: .07, err: .018, turn: 16, burst: [1.2, 2.4], hp: 150, armor: 100, spd: 1.15, dash: 1.3, dodge: .6, guns: ["gl", "baz", "pistol", "hand", "lmg", "sg", "mini", "rpg"]}
   };
   /* ---------- maps: generated layouts ----------
      Ruined buildings are wall segments with doorways (walk through) and windows (shoot through, can't walk through).
@@ -336,7 +336,7 @@ const Arena = (() => {
     if (gm() === "duel") cand = [SPAWNS.reduce((a, b) => (e.team === 0 ? b[0] < a[0] : b[0] > a[0]) ? b : a)];
     let best = cand[0], bd = -1; for (const sp of cand) { let md = 99; for (const o of ents) if (o !== e && o.alive && enemy(e, o)) md = Math.min(md, Math.hypot(o.x - sp[0], o.z - sp[1])); md += rnd() * 6; if (md > bd) { bd = md; best = sp; } } return best; }
   function spawn(e) { const [x, z] = spawnPoint(e); e.x = x + (rnd() - .5) * .8; e.z = z + (rnd() - .5) * .8; e.yaw = Math.atan2(-x, -z); e.maxHp = e.isBot && !e.ally ? D().hp : 100; e.hp = e.maxHp; e.armor = e.isBot && !e.ally ? D().armor : 0; e.nades = 3; e.mines = 2;
-    e.ammo = {}; e.mag = e.W.mag || 0; e.rel = 0; e.spin = 0; e.swingT = 0; e.swap = 0; e.heat = 0; e.over = 0; e.alive = true; e.fallT = null; e.g.rotation.x = 0; e.g.position.y = 0; e.prot = 1.6; e.g.visible = !(input.fp && !e.isBot); e.ai.path = []; e.ai.cover = 0; e.ai.coverUsed = false; e.ai.aimYaw = e.yaw; e.ai.tgt = null; if (!e.isBot) input.pitch = 0; }
+    e.ammo = {}; e.mag = e.W.mag || 0; e.rel = 0; e.spin = 0; e.swingT = 0; e.swap = 0; e.heat = 0; e.over = 0; e.alive = true; e.fallT = null; e.g.rotation.x = 0; e.g.position.y = 0; e.prot = 1.6; e.g.visible = !(input.fp && !e.isBot); e.ai.path = []; e.ai.cover = 0; e.ai.coverUsed = false; e.ai.aimYaw = e.yaw; e.ai.tgt = null; if (!e.isBot) input.pitch = -.05; }
 
   /* ---------- collision, sight, paths ---------- */
   let rects = [], shotRects = [], tallRects = [], lowRects = [], GC = 1, GR = 1, open = [];
@@ -413,32 +413,41 @@ const Arena = (() => {
 
   /* ---------- music: 8 original generated tracks + intro sting (all synthesised here, nothing sampled or copied) ---------- */
   const Music = (() => {
-    let A = null, out = null, bus = null, sc = null, rev = null, dly = null, nb = null, timer = 0, next = 0, step = 0, on = false, cur = null;
+    let A = null, hb = null, out = null, bus = null, bf = null, sc = null, rev = null, dly = null, dly2 = null, nb = null, timer = 0, next = 0, step = 0, on = false, cur = null;
     const hz = n => 440 * Math.pow(2, (n - 69) / 12);
     const TRACKS = [
       {name: "Iron Front", bpm: 104, prog: [[38, [62, 65, 69]], [34, [58, 62, 65]], [36, [60, 64, 67]], [33, [57, 61, 64]]], k: "x.......x..x....", s: "....x.......x...", h: "x.x.x.x.x.x.x.x.", bass: "x.x.x.x.x.x.xox.", bassK: "saw", pad: "strings", fill: "tom",
         layers: [{k: "spic", p: "x.xxx.xxx.xxx.xx", oct: 0}, {k: "brass", p: [0, "=", "=", null, null, null, null, null, 3, "=", 7, "=", 5, "=", null, null], bars: [0, 2]}]},
-      {name: "Dust Protocol", bpm: 142, vol: .62, prog: [[40, [64, 67, 71]], [36, [60, 64, 67]], [43, [62, 67, 71]], [38, [62, 66, 69]]], k: "x.....x...x..x..", c: "........x.......", h: "x.x.x.x.x.x.rrx.", bass: "x=====x===x==x==", bassK: "808", bassOct: -12, pad: "strings",
+      {name: "Dust Protocol", bpm: 142, vol: .62, swing: .12, prog: [[40, [64, 67, 71]], [36, [60, 64, 67]], [43, [62, 67, 71]], [38, [62, 66, 69]]], k: "x.....x...x..x..", c: "........x.......", h: "x.x.x.x.x.x.rrx.", bass: "x=====x===x==x==", bassK: "808", bassOct: -12, pad: "strings",
         layers: [{k: "pluck", p: [12, null, null, 7, null, null, 10, null, 12, null, 15, null, 14, null, 10, null]}]},
       {name: "Cold Steel", bpm: 128, side: true, prog: [[45, [57, 60, 64]], [41, [53, 57, 60]], [48, [55, 60, 64]], [43, [55, 59, 62]]], k: "x...x...x...x...", c: "....x.......x...", h: "x.o.x.o.x.o.x.o.", bass: "..x...x...x...x.", bassK: "saw", pad: "saw", fill: "snare",
         layers: [{k: "arp", p: "xxxxxxxxxxxxxxxx", oct: 12}]},
       {name: "Last Light", bpm: 88, vol: .85, prog: [[36, [60, 63, 67]], [44, [56, 60, 63]], [39, [58, 63, 67]], [43, [55, 59, 62]]], k: "x.......x.......", t: "x..x..x...x.x.o.", tomF: 75, bass: "x=======x=======", bassK: "saw", pad: "strings", fill: "tom",
         layers: [{k: "spic", p: "xxxxxxxxxxxxxxxx", oct: -12}, {k: "horn", p: [7, "=", "=", "=", 8, "=", 7, "=", 3, "=", "=", "=", 2, "=", null, null]}]},
-      {name: "Static Line", bpm: 172, vol: .68, prog: [[41, [65, 68, 72]], [37, [61, 65, 68]], [44, [63, 68, 72]], [39, [63, 67, 70]]], k: "x.........x.....", s: "....x.......x..o", h: "x.x.x.x.x.x.x.x.", bass: "x=======x=====x=", bassK: "reese", bassOct: -12, pad: "saw", fill: "snare",
+      {name: "Static Line", bpm: 172, vol: .68, swing: .03, prog: [[41, [65, 68, 72]], [37, [61, 65, 68]], [44, [63, 68, 72]], [39, [63, 67, 70]]], k: "x.........x.....", s: "....x.......x..o", h: "x.x.x.x.x.x.x.x.", bass: "x=======x=====x=", bassK: "reese", bassOct: -12, pad: "saw", fill: "snare",
         layers: [{k: "pluck", p: [12, null, null, null, 15, null, null, 12, null, null, 19, null, 17, null, 15, null]}]},
       {name: "Vanguard", bpm: 120, prog: [[43, [67, 70, 74]], [39, [63, 67, 70]], [46, [65, 70, 74]], [41, [65, 69, 72]]], k: "x.....x.x.......", s: "....x.......x...", h: "x.x.x.x.x.x.x.x.", bass: "x.x.x.x.x.x.x.x.", bassK: "saw", fill: "tom",
         layers: [{k: "power", p: "x..x..x.x..x..x."}, {k: "horn", p: [12, "=", null, 10, 12, "=", 15, "=", 14, "=", 12, "=", 10, "=", 7, "="], bars: [1, 3]}]},
-      {name: "Night Raid", bpm: 96, prog: [[35, [59, 62, 66]], [43, [55, 59, 62]], [38, [57, 62, 66]], [45, [57, 61, 64]]], k: "x..x...x..x.....", c: "....x.......x...", h: "xxxxxxxxxxxxxxxx", bass: "x..x...x..x.....", bassK: "808", pad: "strings", fill: "tom",
+      {name: "Night Raid", bpm: 96, swing: .14, prog: [[35, [59, 62, 66]], [43, [55, 59, 62]], [38, [57, 62, 66]], [45, [57, 61, 64]]], k: "x..x...x..x.....", c: "....x.......x...", h: "xxxxxxxxxxxxxxxx", bass: "x..x...x..x.....", bassK: "808", pad: "strings", fill: "tom",
         layers: [{k: "brass", p: [0, "=", null, null, null, null, null, null, -2, "=", null, null, 3, "=", 2, null]}]},
-      {name: "Overdrive", bpm: 145, side: true, prog: [[40, [64, 67, 71]], [40, [64, 67, 71]], [36, [60, 64, 67]], [38, [62, 66, 69]]], k: "x...x...x...x...", c: "....x.......x...", h: "..x...x...x...x.", bass: ".xxx.xxx.xxx.xxx", bassK: "saw", pad: "saw", fill: "snare",
+      {name: "Overdrive", bpm: 145, side: true, swing: .02, prog: [[40, [64, 67, 71]], [40, [64, 67, 71]], [36, [60, 64, 67]], [38, [62, 66, 69]]], k: "x...x...x...x...", c: "....x.......x...", h: "..x...x...x...x.", bass: ".xxx.xxx.xxx.xxx", bassK: "saw", pad: "saw", fill: "snare",
         layers: [{k: "arp", p: "x.xx.xx.x.xx.xx.", oct: 12}]}];
     function init(ctxO) { if (!ctxO && opts.music === false) return null; const a = ctxO || audio(); if (!a) return null; if (!ctxO && A === a && out) return a; A = a;
-      out = a.createGain(); out.gain.value = .22; const comp = a.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .004; out.connect(comp); comp.connect(a.destination);
-      bus = a.createGain(); bus.connect(out); sc = a.createGain(); sc.connect(bus);
+      const bq = (type, f, gn, q) => { const b = a.createBiquadFilter(); b.type = type; b.frequency.value = f; if (gn != null) b.gain.value = gn; if (q) b.Q.value = q; return b; };
+      out = a.createGain(); out.gain.value = .26; const hp = bq("highpass", 28), mud = bq("peaking", 320, -2.5, 1), air = bq("highshelf", 9000, 3), comp = a.createDynamicsCompressor(), lim = a.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 3.5; comp.attack.value = .006; comp.release.value = .18; lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08;
+      out.connect(hp); hp.connect(mud); mud.connect(air); air.connect(comp); comp.connect(lim); lim.connect(a.destination);
+      bf = bq("lowpass", 20000, null, .9); bf.connect(out); bus = a.createGain(); bus.connect(bf); sc = a.createGain(); sc.connect(bus);
       nb = a.createBuffer(1, a.sampleRate * 3, a.sampleRate); const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-      rev = a.createConvolver(); const len = a.sampleRate * 2.4 | 0, ir = a.createBuffer(2, len, a.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); } rev.buffer = ir; const rg = a.createGain(); rg.gain.value = .3; rev.connect(rg); rg.connect(out);
-      dly = a.createDelay(1); dly.delayTime.value = .29; const fb = a.createGain(); fb.gain.value = .3; const dl = a.createBiquadFilter(); dl.frequency.value = 2600; dly.connect(dl); dl.connect(fb); fb.connect(dly); const dg = a.createGain(); dg.gain.value = .32; dl.connect(dg); dg.connect(out);
+      hb = a.createBuffer(1, a.sampleRate * 2.4 | 0, a.sampleRate); const hd = hb.getChannelData(0), sr = a.sampleRate; for (let i = 0; i < hd.length; i++) { let v = 0; for (const r of HAT) v += Math.sin(2 * Math.PI * 40 * r * i / sr) > 0 ? 1 : -1; hd[i] = v / 6; }
+      rev = a.createConvolver(); const len = a.sampleRate * 2.1 | 0, ir = a.createBuffer(2, len, a.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = i < a.sampleRate * .012 ? 0 : (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4); } rev.buffer = ir;
+      const rhp = bq("highpass", 220), rg = a.createGain(); rg.gain.value = .3; rev.connect(rhp); rhp.connect(rg); rg.connect(bf);
+      dly = a.createDelay(1.5); dly2 = a.createDelay(1.5); dly.delayTime.value = dly2.delayTime.value = .29; const fb = a.createGain(); fb.gain.value = .34, dl = bq("lowpass", 3200), dh = bq("highpass", 300), mg = a.createChannelMerger(2), dg = a.createGain(); dg.gain.value = .3;
+      dly.connect(dl); dl.connect(dh); dh.connect(mg, 0, 0); dh.connect(dly2); dly2.connect(mg, 0, 1); dly2.connect(fb); fb.connect(dly); mg.connect(dg); dg.connect(bf);
       return a; }
+    function pan(p, dest) { if (!A.createStereoPanner) return dest; const n = A.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); n.connect(dest); return n; }
+    const hum = (v, amt = .12) => v * (1 - amt + Math.random() * amt * 2);
+    function vib(t, nodes, rate = 5.5, depth = 9, delay = .18) { const l = A.createOscillator(), lg = A.createGain(); l.frequency.value = rate; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(depth, t + delay + .2); l.connect(lg); for (const o of nodes) lg.connect(o.detune); l.start(t); l.stop(t + 4); }
     function vca(t, peak, a, hold, r, dest) { const g = A.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(.0001, t + a + hold + r); g.connect(dest || bus); return g; }
     function osc(type, f, t, end, dest, det) { const o = A.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (det) o.detune.value = det; o.connect(dest); o.start(t); o.stop(end + .05); return o; }
     function lp(f, q, dest) { const b = A.createBiquadFilter(); b.type = "lowpass"; b.frequency.value = f; b.Q.value = q || .7; b.connect(dest); return b; }
@@ -447,44 +456,56 @@ const Arena = (() => {
     function nz(t, dur, type, f, peak, dec, q, dest) { const s = A.createBufferSource(); s.buffer = nb; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; const g = vca(t, peak, .002, 0, dec, dest); s.connect(b); b.connect(g); s.start(t, Math.random() * .4); s.stop(t + Math.min(dur, 2.5)); return {g, b}; }
     /* drums */
     function duck(t) { if (!cur || !cur.side) return; sc.gain.cancelScheduledValues(t); sc.gain.setValueAtTime(.22, t); sc.gain.linearRampToValueAtTime(1, t + .2); }
-    function kick(t, v = 1, big) { const g = vca(t, v, .002, 0, big ? .65 : .32); const o = osc("sine", big ? 115 : 150, t, t + .75, dist(1.6, g)); o.frequency.exponentialRampToValueAtTime(42, t + .13); nz(t, .02, "highpass", 3000, .22 * v, .015); duck(t); if (big) send(g, .3); }
-    function snare(t, v = 1) { const n = nz(t, .3, "bandpass", 1800, .55 * v, .18, .8); send(n.g, .25); const g = vca(t, .3 * v, .002, 0, .1); osc("triangle", 190, t, t + .15, g).frequency.exponentialRampToValueAtTime(140, t + .1); }
-    function clap(t, v = 1) { for (let i = 0; i < 3; i++) { const n = nz(t + i * .011, .2, "bandpass", 1300, .42 * v, i === 2 ? .17 : .02, 1.2); if (i === 2) send(n.g, .35); } }
-    function hat(t, v = 1, open) { nz(t, open ? .3 : .06, "highpass", 8000, .15 * v, open ? .22 : .035); }
-    function tom(t, f, v = 1) { const g = vca(t, .7 * v, .002, 0, .5); osc("sine", f, t, t + .6, g).frequency.exponentialRampToValueAtTime(f * .55, t + .4); send(g, .4); nz(t, .05, "lowpass", 900, .2 * v, .05); }
-    function crash(t, v = 1) { const n = nz(t, 2.4, "highpass", 5200, .2 * v, 1.9); send(n.g, .4); }
+    function kick(t, v = 1, big) { const g = vca(t, v, .001, .008, big ? .62 : .4); const o = osc("sine", big ? 185 : 155, t, t + .75, dist(1.5, g)); o.frequency.exponentialRampToValueAtTime(52, t + .05); o.frequency.exponentialRampToValueAtTime(43, t + .32);
+      const cg = vca(t, .3 * v, .0005, 0, .012); osc("square", 1700, t, t + .02, lp(5200, 1, cg)); nz(t, .02, "highpass", 4200, .16 * v, .01); duck(t); if (big) send(g, .22); }
+    function snare(t, v = 1, p = 0) { const dest = pan(p, bus), bg = vca(t, .5 * v, .001, 0, .075, dest); osc("triangle", 205, t, t + .1, bg).frequency.exponentialRampToValueAtTime(165, t + .07);
+      const a1 = nz(t, .3, "bandpass", 1500, .55 * v, .18, .6, dest), a2 = nz(t, .15, "highpass", 5200, .28 * v, .09, 0, dest); send(a1.g, .28); }
+    function clap(t, v = 1) { for (let i = 0; i < 4; i++) { const n = nz(t + i * .0095, .22, "bandpass", 1250, .38 * v, i === 3 ? .19 : .016, 1.3, pan((i - 1.5) * .12, bus)); if (i === 3) send(n.g, .38); } }
+    const HAT = [2, 3, 4.16, 5.43, 6.79, 8.21];
+    function hat(t, v = 1, open, p) { const g = vca(t, .085 * v, .0008, 0, open ? .3 : .045, pan(p != null ? p : .22, bus)), bp = A.createBiquadFilter(), hp = A.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 10000; bp.Q.value = .9; hp.type = "highpass"; hp.frequency.value = 7000; bp.connect(hp); hp.connect(g);
+      const sN = A.createBufferSource(); sN.buffer = hb; sN.playbackRate.value = .97 + Math.random() * .06; sN.connect(bp); sN.start(t, Math.random() * 1.5); sN.stop(t + (open ? .34 : .07)); if (open) send(g, .15); }
+    function tom(t, f, v = 1, p = 0) { const dest = pan(p, bus), g = vca(t, .7 * v, .002, 0, .5, dest); osc("sine", f, t, t + .6, g).frequency.exponentialRampToValueAtTime(f * .55, t + .4); send(g, .4); nz(t, .05, "lowpass", 900, .2 * v, .05, 0, dest); }
+    function crash(t, v = 1) { const g = vca(t, .07 * v, .001, 0, 2.2, pan(-.3, bus)), hp = A.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 5500; hp.connect(g); const sC = A.createBufferSource(); sC.buffer = hb; sC.playbackRate.value = 1.39; sC.connect(hp); sC.start(t); sC.stop(t + 2.3); const n = nz(t, 2.4, "highpass", 6500, .16 * v, 1.9, 0, pan(.3, bus)); send(n.g, .4); send(g, .3); }
     /* melodic */
     function bassN(t, n, dur, kind) { const f = hz(n);
       if (kind === "808") { const g = vca(t, .55, .004, dur * .6, dur * .4 + .12, sc); const o = osc("sine", f * 2, t, t + dur + .25, dist(2.4, g)); o.frequency.exponentialRampToValueAtTime(f, t + .045); return; }
       if (kind === "reese") { const g = vca(t, .3, .01, Math.max(.01, dur - .1), .08, sc); const fl = lp(430, 2, g); osc("sawtooth", f, t, t + dur, fl, -16); osc("sawtooth", f, t, t + dur, fl, 16); osc("sine", f, t, t + dur, g); return; }
       const g = vca(t, .3, .005, dur * .4, dur * .6 + .02, sc); const fl = lp(1600, 4, g); fl.frequency.setValueAtTime(1700, t); fl.frequency.exponentialRampToValueAtTime(240, t + dur + .02); osc("sawtooth", f, t, t + dur + .05, fl); osc("square", f / 2, t, t + dur + .05, fl); }
-    function pad(t, notes, dur, kind) { for (const n of notes) { const str = kind === "strings", g = vca(t, str ? .045 : .035, str ? .45 : .12, Math.max(.05, dur - .8), .6, sc); const fl = lp(str ? 1300 : 2300, .5, g); send(g, .5); for (const d of [-10, 0, 10]) osc("sawtooth", hz(n), t, t + dur + .3, fl, d); } }
-    function lead(t, n, dur, kind) { const f = hz(n);
-      if (kind === "brass") { const g = vca(t, .1, .04, dur * .6, .3); const fl = lp(500, 1.5, g); fl.frequency.setValueAtTime(420, t); fl.frequency.exponentialRampToValueAtTime(2800, t + .08); fl.frequency.exponentialRampToValueAtTime(900, t + dur); for (const d of [-7, 7]) osc("sawtooth", f, t, t + dur + .35, fl, d); send(g, .45); return; }
-      if (kind === "pluck") { const g = vca(t, .13, .003, 0, .38); const fl = lp(4200, 3, g); fl.frequency.exponentialRampToValueAtTime(480, t + .32); osc("sawtooth", f, t, t + .42, fl); osc("square", f * 2, t, t + .42, fl, 5); send(g, .3, .5); return; }
-      if (kind === "arp") { const g = vca(t, .075, .003, dur * .3, dur * .55); const fl = lp(3200, 6, g); osc("square", f, t, t + dur, fl); osc("sawtooth", f, t, t + dur, fl, 8); send(g, .2, .45); return; }
-      if (kind === "spic") { const g = vca(t, .05, .003, 0, .13, sc); const fl = lp(2200, 1, g); for (const d of [-8, 8]) osc("sawtooth", f, t, t + .16, fl, d); send(g, .3); return; }
-      if (kind === "power") { const g = vca(t, .06, .006, dur * .7, .12); const fl = lp(3000, 1, g); const d = dist(9, fl); for (const x of [0, 7, 12]) osc("sawtooth", hz(n + x), t, t + dur + .15, d, x ? 5 : -5); send(g, .22); return; }
-      if (kind === "horn") { const g = vca(t, .09, .12, dur * .7, .45); const fl = lp(1250, .8, g); osc("sawtooth", f, t, t + dur + .5, fl); osc("triangle", f, t, t + dur + .5, fl); send(g, .6); } }
-    /* sequencer: 4-bar loops; intro cycle (no lead), full cycles, every 4th cycle a breakdown */
-    function tick(t, n, sp) { const T = cur, s = n % 16, nb4 = T.prog.length, bar = Math.floor(n / 16) % nb4, cyc = Math.floor(n / (16 * nb4)), [root, ch] = T.prog[bar];
-      const sec = cyc === 0 ? "intro" : cyc % 4 === 3 ? "break" : "full", fill = bar === nb4 - 1 && s >= 12 && T.fill, at = str => str ? str[s] : undefined;
-      if (sec !== "break") {
-        const kk = at(T.k); if (kk === "x") kick(t, 1, s === 0 && bar === 0); else if (kk === "o") kick(t, .6);
-        if (!fill) { const sn = at(T.s); if (sn === "x") snare(t); else if (sn === "o") snare(t, .35); if (at(T.c) === "x") clap(t); }
-        const hh = at(T.h); if (hh === "x") hat(t, s % 2 ? .55 : 1); else if (hh === "o") hat(t, .9, true); else if (hh === "r") { hat(t, .8); hat(t + sp / 3, .5); hat(t + 2 * sp / 3, .65); }
-        const tm = at(T.t); if (tm === "x") tom(t, T.tomF || 90); else if (tm === "o") tom(t, (T.tomF || 90) * 1.4, .7);
-        if (fill === "tom") tom(t, [170, 135, 108, 86][s - 12]); else if (fill === "snare") { snare(t, .55); snare(t + sp / 2, .8); }
-        if (s === 0 && bar === 0 && cyc > 0) crash(t);
-      } else if (s === 0 && bar === 0) crash(t, .5);
-      const b = at(T.bass); if (sec !== "break" && b && b !== "." && b !== "=") { let run = 1; while (T.bass[s + run] === "=") run++; bassN(t, root + (T.bassOct || 0) + (b === "o" ? 12 : b === "5" ? 7 : 0), sp * run * .95, T.bassK); }
+    function pad(t, notes, dur, kind) { const str = kind === "strings"; for (const n of notes) { const g = vca(t, str ? .04 : .03, str ? .5 : .12, Math.max(.05, dur - .8), .7, sc), hp = A.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 150; hp.connect(g); const fl = lp(str ? 1400 : 2400, .5, hp); send(g, .55);
+      const vs = [[-14, -.7], [-5, -.25], [5, .25], [14, .7]].map(([d, p]) => osc("sawtooth", hz(n), t, t + dur + .4, pan(p, fl), d + (Math.random() - .5) * 4)); if (str) vib(t, vs, 4.8, 6, .5); } }
+    function lead(t, n, dur, kind, v = 1) { const f = hz(n);
+      if (kind === "brass") { const g = vca(t, .1 * v, .035, dur * .6, .32); const fl = lp(500, 1.5, g); fl.frequency.setValueAtTime(420, t); fl.frequency.exponentialRampToValueAtTime(3000, t + .07); fl.frequency.exponentialRampToValueAtTime(950, t + dur); const vs = [[-8, -.35], [0, 0], [8, .35]].map(([d, p]) => osc("sawtooth", f, t, t + dur + .4, pan(p, fl), d)); vib(t, vs); send(g, .45, .15); return; }
+      if (kind === "pluck") { const g = vca(t, .13 * v, .002, 0, .4); const fl = lp(4500, 3, g); fl.frequency.exponentialRampToValueAtTime(460, t + .34); osc("sawtooth", f, t, t + .45, pan(-.2, fl)); osc("square", f * 2, t, t + .45, pan(.2, fl), 6); send(g, .3, .45); return; }
+      if (kind === "arp") { const p = ((n * 7) % 5 - 2) * .2, g = vca(t, .075 * v, .002, dur * .3, dur * .55, pan(p, bus)); const fl = lp(3400, 6, g); osc("square", f, t, t + dur, fl); osc("sawtooth", f, t, t + dur, fl, 9); send(g, .2, .4); return; }
+      if (kind === "spic") { const g = vca(t, .05 * v, .002, 0, .13, sc); const fl = lp(2300, 1, g); osc("sawtooth", f, t, t + .16, pan(-.5, fl), -9); osc("sawtooth", f, t, t + .16, pan(.5, fl), 9); send(g, .32); return; }
+      if (kind === "power") { const g = vca(t, .055 * v, .005, dur * .7, .12); const fl = lp(3100, 1, g); const L = dist(9, pan(-.45, fl)), Rr = dist(9, pan(.45, fl)); for (const x of [0, 7, 12]) { osc("sawtooth", hz(n + x), t, t + dur + .15, L, -6); osc("sawtooth", hz(n + x), t, t + dur + .15, Rr, 6); } send(g, .22); return; }
+      if (kind === "horn") { const g = vca(t, .09 * v, .11, dur * .7, .45); const fl = lp(1300, .8, g); const vs = [osc("sawtooth", f, t, t + dur + .5, pan(-.15, fl), -4), osc("triangle", f, t, t + dur + .5, pan(.15, fl), 4)]; vib(t, vs, 5.2, 10, .3); send(g, .6, .12); } }
+    /* sequencer: 4-bar cycles. intro (filter opens) → full → full+ (lead up an octave) → breakdown → build (snare roll + riser) → drop … */
+    function section(c) { if (c === 0) return "intro"; return ["full", "full2", "break", "build"][(c - 1) % 4]; }
+    function tick(t, n, sp) { const T = cur, s = n % 16, nb4 = T.prog.length, bar = Math.floor(n / 16) % nb4, cyc = Math.floor(n / (16 * nb4)), [root, ch] = T.prog[bar], sec = section(cyc), cycLen = sp * 16 * nb4;
+      const swH = T.swing != null ? T.swing : .06, odd = s % 2 === 1, jit = a => t + (Math.random() - .5) * a, at = str => str ? str[s] : undefined;
+      if (s === 0 && bar === 0) { bf.frequency.cancelScheduledValues(t); if (sec === "intro") { bf.frequency.setValueAtTime(700, t); bf.frequency.exponentialRampToValueAtTime(19000, t + cycLen); } else if (sec === "break") { bf.frequency.setValueAtTime(19000, t); bf.frequency.exponentialRampToValueAtTime(2200, t + sp * 8); } else if (sec === "build") { bf.frequency.setValueAtTime(2200, t); bf.frequency.exponentialRampToValueAtTime(19000, t + cycLen); } else bf.frequency.setValueAtTime(19000, t);
+        if (sec === "full" && cyc > 1) { kick(t, 1.1, true); crash(t, 1.1); } else if (cyc > 0 && sec !== "break") crash(t, .8); else if (sec === "break") crash(t, .5); }
+      const fill = bar === nb4 - 1 && s >= 12 && T.fill && sec !== "build", lastBars = sec === "build" && bar >= nb4 - 2;
+      if (sec === "build") { if (s % 4 === 0) kick(jit(.002), .9); if (lastBars) { const k = (bar - (nb4 - 2)) * 16 + s, r = k < 16 ? 2 : 4; for (let q = 0; q < r / 2; q++) snare(t + q * sp * 2 / r, .25 + .6 * k / 32, ((k + q) % 2 ? .15 : -.15)); } else if (s % 8 === 4) snare(jit(.004), .8);
+        if (bar === nb4 - 1 && s === 0) riser(t, sp * 16); if (s % 2 === 0) hat(jit(.004), hum(.6)); }
+      else if (sec !== "break") {
+        const kk = at(T.k); if (kk === "x") kick(jit(.002), hum(1, .06), false); else if (kk === "o") kick(jit(.003), .6);
+        if (!fill) { const sn = at(T.s); if (sn === "x") snare(jit(.005) + (odd ? sp * swH * .5 : 0), hum(1, .08)); else if (sn === "o") snare(jit(.006) + (odd ? sp * swH * .5 : 0), hum(.32, .25)); if (at(T.c) === "x") clap(jit(.004), hum(1, .08)); }
+        const hh = at(T.h), ht = jit(.006) + (odd ? sp * swH : 0), hv = s % 4 === 0 ? 1 : s % 2 === 0 ? .78 : .55;
+        if (hh === "x") hat(ht, hum(hv, .18)); else if (hh === "o") hat(ht, hum(.85), true); else if (hh === "r") { hat(t, .8); hat(t + sp / 3, .45, false, .35); hat(t + 2 * sp / 3, .62, false, .1); }
+        if (sec === "full2" && s % 4 === 2 && hh !== "o") hat(ht, .5, true, -.3);
+        const tm = at(T.t); if (tm === "x") tom(jit(.004), T.tomF || 90, hum(1, .1), -.2); else if (tm === "o") tom(jit(.004), (T.tomF || 90) * 1.4, hum(.7, .15), .3);
+        if (fill === "tom") tom(t, [170, 135, 108, 86][s - 12], 1, [.5, .2, -.2, -.5][s - 12]); else if (fill === "snare") { snare(t, .55, -.2); snare(t + sp / 2, .8, .2); } }
+      const b = at(T.bass); if (sec !== "break" && b && b !== "." && b !== "=") { let run = 1; while (T.bass[s + run] === "=") run++; bassN(jit(.002), root + (T.bassOct || 0) + (b === "o" ? 12 : b === "5" ? 7 : 0), sp * run * .95, T.bassK); }
       if (T.pad && s === 0) pad(t, ch, sp * 16, T.pad);
       if (sec === "intro") return;
-      for (const L of T.layers) { if (L.bars && !L.bars.includes(bar)) continue; if (sec === "break" && L.k !== "horn" && L.k !== "brass" && L.k !== "pluck") continue;
-        if (typeof L.p === "string") { if (L.p[s] !== "x") continue; if (L.k === "power") { let run = 1; while (L.p[s + run] === ".") run++; lead(t, root + 24, sp * Math.min(run, 3), "power"); continue; } const tones = ch.concat(ch.map(x => x + 12)); lead(t, tones[(s + bar * 2) % tones.length] + (L.oct || 0), sp * .9, L.k); }
-        else { const v = L.p[s]; if (v == null || v === "=") continue; let run = 1; while (L.p[s + run] === "=") run++; lead(t, root + 24 + v, sp * run, L.k); } } }
+      const up = sec === "full2" ? 12 : 0;
+      for (const L of T.layers) { if (L.bars && !L.bars.includes(bar) && sec !== "break") continue; if (sec === "break" && L.k !== "horn" && L.k !== "brass" && L.k !== "pluck") continue;
+        if (typeof L.p === "string") { if (L.p[s] !== "x") continue; if (L.k === "power") { let run = 1; while (L.p[s + run] === ".") run++; lead(jit(.003), root + 24, sp * Math.min(run, 3), "power", hum(1, .08)); continue; } const tones = ch.concat(ch.map(x => x + 12)); lead(jit(.003), tones[(s + bar * 2) % tones.length] + (L.oct || 0) + (L.k === "arp" ? up : 0), sp * .9, L.k, hum(s % 4 === 0 ? 1 : .8, .1)); }
+        else { const v = L.p[s]; if (v == null || v === "=") continue; let run = 1; while (L.p[s + run] === "=") run++; lead(jit(.004), root + 24 + v + (L.k === "spic" ? 0 : up), sp * run, L.k, hum(1, .08)); } } }
     function schedule(until) { if (!on || !A) return; const sp = 60 / cur.bpm / 4; while (next < (until != null ? until : A.currentTime + .3)) { tick(next, step, sp); next += sp; step++; } }
-    function start(idx) { const a = init(); if (!a) return; stopLoop(); const i = idx != null ? idx : (opts.track | 0) % TRACKS.length; cur = TRACKS[i]; opts.track = (i + 1) % TRACKS.length; saveOpts(); sc.gain.value = 1; bus.gain.value = cur.vol || 1; on = true; next = a.currentTime + .08; step = 0; timer = setInterval(() => schedule(), 90); schedule(); return cur.name; }
+    function start(idx) { const a = init(); if (!a) return; stopLoop(); const i = idx != null ? idx : (opts.track | 0) % TRACKS.length; cur = TRACKS[i]; opts.track = (i + 1) % TRACKS.length; saveOpts(); sc.gain.value = 1; bus.gain.value = cur.vol || 1; const de = Math.min(1.4, 60 / cur.bpm * .75); dly.delayTime.value = de; dly2.delayTime.value = de; bf.frequency.value = 19000; on = true; next = a.currentTime + .08; step = 0; timer = setInterval(() => schedule(), 90); schedule(); return cur.name; }
     function stopLoop() { on = false; clearInterval(timer); timer = 0; }
     function nextTrack() { if (opts.music === false) return null; return start(); }
     function duckAll(d) { if (out && A) out.gain.setTargetAtTime(d ? .07 : .22, A.currentTime, .25); }
@@ -493,7 +514,7 @@ const Arena = (() => {
     function zap(t, v) { const g = vca(t, .12 * v, .002, .02, .32); const d = dist(6, g); const o = osc("sawtooth", 3200, t, t + .4, d); o.frequency.exponentialRampToValueAtTime(55, t + .34); const o2 = osc("square", 4700, t, t + .3, d); o2.frequency.exponentialRampToValueAtTime(90, t + .26); send(g, .5, .3); nz(t, .25, "highpass", 6000, .25 * v, .2); }
     function stab(t, notes, dur, v = 1) { for (const n of notes) { const g = vca(t, .045 * v, .006, dur * .3, dur * .7); const fl = lp(700, 2, g); fl.frequency.setValueAtTime(700, t); fl.frequency.exponentialRampToValueAtTime(6000, t + .04); fl.frequency.exponentialRampToValueAtTime(900, t + dur); send(g, .55, .25); for (const d of [-14, -6, 0, 6, 14]) osc("sawtooth", hz(n), t, t + dur + .1, fl, d); } }
     function blip(t, f, d = .04, v = .05) { const g = vca(t, v, .002, 0, d); osc("square", f, t, t + d + .02, lp(5000, 1, g)); send(g, .2, .2); }
-    function riser(t, dur) { const s = A.createBufferSource(); s.buffer = nb; const b = A.createBiquadFilter(); b.type = "bandpass"; b.Q.value = 2; b.frequency.setValueAtTime(400, t); b.frequency.exponentialRampToValueAtTime(9000, t + dur); const g = A.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .03); s.connect(b); b.connect(g); g.connect(bus); send(g, .4); s.start(t); s.stop(t + dur + .05);
+    function riser(t, dur) { const s = A.createBufferSource(); s.buffer = nb; s.loop = true; const b = A.createBiquadFilter(); b.type = "bandpass"; b.Q.value = 2; b.frequency.setValueAtTime(400, t); b.frequency.exponentialRampToValueAtTime(9000, t + dur); const g = A.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .03); s.connect(b); b.connect(g); g.connect(bus); send(g, .4); s.start(t); s.stop(t + dur + .05);
       const g2 = A.createGain(); g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.05, t + dur); g2.gain.linearRampToValueAtTime(0, t + dur + .03); g2.connect(bus); const o = osc("sawtooth", 180, t, t + dur, lp(3000, 2, g2)); o.frequency.exponentialRampToValueAtTime(1800, t + dur); }
     function braam(t, notes, v = 1) { for (const n of notes) { const g = vca(t, .13 * v, .05, .5, 1.6); const fl = lp(120, 3, dist(2, g)); fl.frequency.setValueAtTime(120, t); fl.frequency.exponentialRampToValueAtTime(2000, t + .35); fl.frequency.exponentialRampToValueAtTime(320, t + 1.8); send(g, .6); for (const d of [-8, 8]) osc("sawtooth", hz(n), t, t + 2.3, fl, d); } }
     function stingAt(t0, cardLen) { impact(t0, .8); zap(t0, 1);
@@ -506,26 +527,28 @@ const Arena = (() => {
       riser(t0 + 3.45, .5); impact(t0 + 3.95, 1.2); stab(t0 + 3.95, [50, 57, 62, 66, 69, 74], 1.6, 1.1); zap(t0 + 3.95, 1); }
     function sting(cardLen) { const a = init(); if (!a) return; stopLoop(); duckAll(false); stingAt(a.currentTime + .04, cardLen); }
     function stinger(win) { const a = init(); if (!a) return; stopLoop(); const t = a.currentTime + .05; impact(t, 1); if (win) { stab(t, [50, 57, 62, 66, 69, 74], 2.2, 1.1); stab(t + .35, [52, 59, 64, 68, 71, 76], 2.6, 1); } else braam(t, [26, 38, 41, 45], .9); }
-    async function render(i, secs, isSting) { const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OAC(2, 44100 * secs | 0, 44100), keep = [A, out, bus, sc, rev, dly, nb, cur, on, next, step];
-      init(oc); if (isSting) stingAt(.02, 30); else { cur = TRACKS[i]; on = true; next = .02; step = 0; schedule(secs - .1); } on = false;
-      const buf = await oc.startRendering(); [A, out, bus, sc, rev, dly, nb, cur, on, next, step] = keep; const d = buf.getChannelData(0); let pk = 0, ss = 0; for (let j = 0; j < d.length; j++) { const x = Math.abs(d[j]); if (x > pk) pk = x; ss += x * x; } return {peak: +pk.toFixed(3), rms: +Math.sqrt(ss / d.length).toFixed(3), nan: d.some(Number.isNaN)}; }
+    async function render(i, secs, isSting) { const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, oc = new OAC(2, 44100 * secs | 0, 44100), keep = [A, hb, out, bus, bf, sc, rev, dly, dly2, nb, cur, on, next, step];
+      init(oc); if (isSting) stingAt(.02, 30); else { cur = TRACKS[i]; bus.gain.value = cur.vol || 1; on = true; next = .02; step = 0; schedule(secs - .1); } on = false;
+      const buf = await oc.startRendering(); [A, hb, out, bus, bf, sc, rev, dly, dly2, nb, cur, on, next, step] = keep; const d = buf.getChannelData(0); let pk = 0, ss = 0; for (let j = 0; j < d.length; j++) { const x = Math.abs(d[j]); if (x > pk) pk = x; ss += x * x; } return {peak: +pk.toFixed(3), rms: +Math.sqrt(ss / d.length).toFixed(3), nan: d.some(Number.isNaN)}; }
     return {start, stop: stopLoop, duck: duckAll, sting, stinger, next: nextTrack, tracks: TRACKS, get name() { return cur ? cur.name : ""; }, get on() { return on; }, _render: render};
   })();
   /* ---------- damage ---------- */
-  function hurt(att, vic, dmg, pt, col) {
+  function hurt(att, vic, dmg, pt, col, hs) {
     if (!vic.alive || stage !== "play") return; if (vic.prot > 0) { sparks(pt, 5, 0x8fd3ff); return; }
     dmg = Math.round(dmg); let shown = dmg, absorbed = 0; if (vic.armor > 0) { absorbed = Math.min(vic.armor, dmg); vic.armor -= absorbed; dmg -= absorbed; }
     vic.hp -= dmg; if (att !== vic) { att.hits++; att.dmg += shown; }
-    if (!(input.fp && !vic.isBot)) { sparks(pt, 7, absorbed && !dmg ? 0x4fa3ff : vic.g.userData.soldier ? 0x9a1010 : 0xff4d4d); number(pt.clone().setY(1.7), String(shown), absorbed && !dmg ? "#7fc4ff" : att.isBot ? "#ff6b6b" : "#ffffff"); }
-    if (!att.isBot && att !== vic) { sfx("hit"); flash(".hitm"); } if (!vic.isBot) { shake = Math.max(shake, Math.min(.45, .1 + shown / 180)); flash(".vig"); }
+    if (!(input.fp && !vic.isBot)) { sparks(pt, 7, absorbed && !dmg ? 0x4fa3ff : vic.g.userData.soldier ? 0x9a1010 : 0xff4d4d); number(pt.clone().setY(1.7), hs ? "✦" + shown : String(shown), hs ? "#ffd23f" : absorbed && !dmg ? "#7fc4ff" : att.isBot ? "#ff6b6b" : "#ffffff"); }
+    if (!att.isBot && att !== vic) { if (hs) headSfx(); else sfx("hit"); const hm = overlay && overlay.querySelector(".hitm"); if (hm) hm.classList.toggle("hs", !!hs); flash(".hitm"); }
+    if (hs && att !== vic) att.hsN = (att.hsN || 0) + 1; if (!vic.isBot && att !== vic) dmgDir(att);
+    if (vic.isBot && att !== vic) { vic.ai.heard = {x: att.x, z: att.z, t: 0, who: att}; if (!vic.ai.cover && !vic.W.melee && vic.hp - dmg > 0 && vic.hp < vic.maxHp * .85 && rnd() < (D().cover || .3)) { vic.ai.cover = 1.6 + rnd() * 1.2; vic.ai.coverAt = null; } } if (!vic.isBot) { shake = Math.max(shake, Math.min(.45, .1 + shown / 180)); flash(".vig"); }
     if (vic.isBot) { vic.ai.seen = Math.max(vic.ai.seen, .2); vic.ai.hurt = 1.2; if (att !== vic && att.alive) { vic.ai.tgt = att; vic.ai.tT = 1.5; } }
-    if (vic.hp <= 0) kill(att, vic); }
+    if (vic.hp <= 0) kill(att, vic, hs); }
   const who = e => e === ents[0] ? `<b style="color:#fff">YOU</b>` : `<b style="color:${!enemy(ents[0], e) ? "#6bb8ff" : "#ff6b6b"}">${e.name.toUpperCase()}</b>`;
-  function kill(k, v) { v.hp = 0; v.alive = false; v.resp = gm() === "duel" ? 2.3 : 3.2; v.deaths++; if (v.g.userData.soldier) { v.fallT = 0; blood(v); } else shatter(v);
+  function kill(k, v, hs) { v.hp = 0; v.alive = false; v.resp = gm() === "duel" ? 2.3 : 3.2; v.deaths++; if (v.g.userData.soldier) { v.fallT = 0; blood(v); } else shatter(v);
     if (k === v) { if (gm() === "ffa") v.kills = Math.max(0, v.kills - 1); feed(`${who(v)} <span class="wpn">blew themselves up</span>`); }
-    else { k.kills++; if (gm() === "tdm") teamScore[k.team]++; if (k === ents[0]) killPopup(k.kills); feed(`${who(k)} <span class="wpn">${k.W.name}</span> ${who(v)}`); }
+    else { k.kills++; if (gm() === "tdm") teamScore[k.team]++; if (k === ents[0]) { killPopup(k.kills, hs); hitStop = hs ? .12 : .08; } feed(`${who(k)} <span class="wpn">${k.W.name}${hs ? ` <b style="color:#ffd23f">✦ HEADSHOT</b>` : ""}</span> ${who(v)}`); }
     sfx(v === ents[0] ? "oof" : k === ents[0] ? "kill" : "hit");
-    if (k === ents[0] && k !== v) banner("ELIMINATION", "#ffd23f"); else if (v === ents[0]) banner(k === v ? "SELF-DESTRUCT" : "KILLED BY " + k.name.toUpperCase(), "#ff5a5a"); drawBoard();
+    if (k === ents[0] && k !== v) banner(hs ? "HEADSHOT" : "ELIMINATION", "#ffd23f"); else if (v === ents[0]) banner(k === v ? "SELF-DESTRUCT" : "KILLED BY " + k.name.toUpperCase(), "#ff5a5a"); drawBoard();
     if (gm() === "duel" && k.isBot && k !== v) { k.ai.home = 2.8; k.ai.homeAt = [4 + rnd() * 8, (rnd() - .5) * 12]; k.ai.path = []; }
     const goal = GOAL(); if (gm() === "tdm" ? teamScore[k.team] >= goal : k !== v && k.kills >= goal) { winner = gm() === "tdm" ? k.team : k; stage = "end"; endT = 1.8; } }
   const playerWon = () => gm() === "tdm" ? winner === 0 : winner === ents[0];
@@ -539,16 +562,20 @@ const Arena = (() => {
     if (W.heatPerShot) { e.heat = (e.heat || 0) + W.heatPerShot; if (e.heat >= 1) { e.heat = 1; e.over = W.cool; e.spin = 0; sfx("reload"); if (!e.isBot) banner("OVERHEATED", "#ff7a3c"); } } e.flashT = .045; const fl = (!e.isBot && input.fp && vm) ? vm.userData.model.userData.flash : e.gun.userData.flash; fl.visible = true; fl.material.rotation = rnd() * 6;
     const mz = muzzleOf(e); fx.light.position.copy(mz); fx.light.intensity = W.rocket ? 5 : 3; sfx("shot", W, e.isBot); if (!W.rocket) shell(e);
     if (!e.isBot) { shake = Math.max(shake, W.rocket ? .25 : W.id === "sg" ? .12 : .025); if (vm) vm.userData.kick = Math.min(.09, (vm.userData.kick || 0) + (W.rocket ? .2 : W.id === "sg" ? .07 : .012 + W.dmg / 2500)); input.kick = Math.min(.09, (input.kick || 0) + (W.rocket ? .06 : .006 + W.dmg / 3000)); if (input.fp) e.yaw += (rnd() - .5) * .004; }
-    e.lastShot = performance.now();
+    e.lastShot = performance.now(); hearShot(e);
     if (W.lob) { throwNade(e, {speed: 15, up: 3.4, fuse: 1.8, dmg: W.dmg, splash: W.splash, impact: true, from: mz}); return; }
     if (W.rocket) { const a = e.yaw + (rnd() - .5) * 2 * W.spread; rocket(e, mz, a); if (e.gun.userData.loaded) e.gun.userData.loaded.visible = e.mag > 0; return; }
-    const spr = W.spread * (e.moving ? 1.7 : 1) * (e.crouch ? .7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1); e.bloom = Math.min(1.2, e.bloom + .12); const hitsBy = new Map(), at = new Map();
+    const spr = W.spread * (e.moving ? 1.7 : 1) * (e.crouch ? .7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1); e.bloom = Math.min(1.2, e.bloom + .12); const hitsBy = new Map(), at = new Map(), heads = new Map();
     for (let p = 0; p < (W.pellets || 1); p++) { const a = e.yaw + (rnd() - .5) * 2 * spr, dx = Math.sin(a), dz = Math.cos(a); let [tw] = rayWall(e.x, e.z, dx, dz, e.crouch); let hitT = Infinity, hitE = null;
       for (const foe of ents) { if (!foe.alive || !enemy(e, foe)) continue; const fx2 = foe.x - e.x, fz2 = foe.z - e.z, b = fx2 * dx + fz2 * dz, c = fx2 * fx2 + fz2 * fz2 - .44 * .44, disc = b * b - c; if (disc < 0 || b <= 0) continue; let th = b - Math.sqrt(disc);
         if (foe.crouch) for (const q of lowRects) { const tt = rayRect(e.x, e.z, dx, dz, q); if (tt < th && tt > th - BEHIND) { th = Infinity; tw = Math.min(tw, tt); } } if (th < hitT) { hitT = th; hitE = foe; } }
       const L = Math.min(tw, hitT), end = new THREE.Vector3(e.x + dx * L, mz.y - .05 + (rnd() - .5) * .15, e.z + dz * L); tracer(mz, end);
-      if (hitT < tw) { const fall = W.falloff ? (hitT > W.falloff * 1.7 ? .2 : hitT > W.falloff ? .45 : 1) : (hitT > 12 ? .75 : 1); hitsBy.set(hitE, (hitsBy.get(hitE) || 0) + W.dmg * fall * (.92 + rnd() * .16)); at.set(hitE, end); } else if (p < 3) sparks(end, 3); }
-    for (const [foe, dmg] of hitsBy) hurt(e, foe, dmg, at.get(foe)); }
+      if (hitT < tw) { const fall = W.falloff ? (hitT > W.falloff * 1.7 ? .2 : hitT > W.falloff ? .45 : 1) : (hitT > 12 ? .75 : 1);
+        let head; if (!e.isBot && input.fp && cam) { const y = cam.position.y + Math.tan(input.pitch + (input.kick || 0)) * hitT, hy = hitE.crouch ? 1.22 : 1.7; head = Math.abs(y - hy) < .17; } else head = rnd() < (e.isBot ? (D().hs || .07) : .1) / (W.pellets ? 3 : 1);
+        if (head) { heads.set(hitE, true); end.y = hitE.crouch ? 1.22 : 1.7; } hitsBy.set(hitE, (hitsBy.get(hitE) || 0) + W.dmg * fall * (head ? 1.6 : 1) * (.92 + rnd() * .16)); at.set(hitE, end); } else if (p < 3) sparks(end, 3); }
+    for (const [foe, dmg] of hitsBy) hurt(e, foe, dmg, at.get(foe), null, heads.get(foe)); }
+  /* bots hear gunfire: position known roughly, error grows with distance (Close Quarters-style "facts") */
+  function hearShot(e) { for (const o of ents) { if (!o.isBot || !o.alive || !enemy(o, e)) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d > 30 || los(o, e)) continue; const er = d * .18; o.ai.heard = {x: e.x + (rnd() - .5) * er, z: e.z + (rnd() - .5) * er, t: 0, who: e}; } }
   function trigger(e, held, dt) {
     e.cd -= dt; e.bloom = Math.max(0, e.bloom - dt * (held ? .6 : 2.2)); e.flashT -= dt; if (e.flashT <= 0) { e.gun.userData.flash && (e.gun.userData.flash.visible = false); if (vm && vm.userData.model.userData.flash) vm.userData.model.userData.flash.visible = false; }
     if (e.swap > 0) { e.swap -= dt; return; }
@@ -649,6 +676,11 @@ const Arena = (() => {
   function think(b, p, dt) {
     const ai = b.ai, Dd = D(), see = p.alive && los(b, p), dist = Math.hypot(p.x - b.x, p.z - b.z);
     if (see) { ai.ls = [p.x, p.z]; ai.lsT = 0; } else ai.lsT = (ai.lsT || 0) + dt;
+    if (ai.heard) { ai.heard.t += dt; if (ai.heard.t > 10 || !ai.heard.who.alive) ai.heard = null; else if (!see && ai.heard.who !== p && ai.heard.t < .3 && enemy(b, ai.heard.who)) { ai.tgt = ai.heard.who; ai.tT = 2; } }
+    if (see) ai.kn = {x: p.x, z: p.z, t: 0, who: p}; else if (p.alive && dist < (p.crouch ? 3 : p.moving ? 9 : 4.5)) ai.kn = {x: p.x + (rnd() - .5) * 1.5, z: p.z + (rnd() - .5) * 1.5, t: 0, who: p};
+    else if (ai.heard && ai.heard.who === p && (!ai.kn || ai.heard.t < ai.kn.t)) ai.kn = {x: ai.heard.x, z: ai.heard.z, t: ai.heard.t, who: p};
+    if (ai.kn) { ai.kn.t += dt; if (ai.kn.t > 10 || ai.kn.who !== p || !p.alive) ai.kn = null; }
+    let flee = null; for (const n of nades) { const q = n.m.position, dd = Math.hypot(q.x - b.x, q.z - b.z); if (n.age > .2 && !n.impact && dd < n.splash + .9) { const k = 1 / (dd || 1); flee = [(b.x - q.x) * k, (b.z - q.z) * k]; break; } }
     if (!blades() && !see && ai.ls && ai.lsT > .6 && ai.lsT < 5 && b.nades > 0 && b.swap <= 0) { const dl = Math.hypot(ai.ls[0] - b.x, ai.ls[1] - b.z); if (dl > 5 && dl < 17 && rnd() < dt * .45) { b.yaw = Math.atan2(ai.ls[0] - b.x, ai.ls[1] - b.z); b.nades--; throwNade(b, {speed: Math.min(16, 5 + dl * .62), up: 4.6, fuse: 2.2, dmg: 120, splash: 4}); } }
     if (ai.cover > 0 && b.mines > 0 && rnd() < dt * .3) dropMine(b);
     b.wT -= dt; if (b.wT <= 0 && b.swap <= 0 && b.swingT <= 0) { b.wT = 2.5 + rnd() * 2.5; let pool;
@@ -677,7 +709,15 @@ const Arena = (() => {
         if (dist > 2.8 && dist < 6.5 && b.dashCd <= 0 && ai.seen > Dd.react && rnd() < Dd.dash * dt * 3) dash(b); }
       else goal = [p.x, p.z]; }
     else if (see && dist < 14) { if (ai.st <= 0) { ai.sdir = rnd() < .5 ? -1 : 1; ai.st = .45 + rnd() * .9; } const nx = (p.x - b.x) / dist, nz = (p.z - b.z) / dist; mx = -nz * ai.sdir; mz = nx * ai.sdir; const want = W.want || 8; if (dist > want + 1.5) { mx += nx * .8; mz += nz * .8; } else if (dist < want - 2.5) { mx -= nx * .7; mz -= nz * .7; } }
-    else { goal = [p.x, p.z]; if (!see && b.mag < W.mag * .35) reload(b); }
+    else { if (!see && b.mag < W.mag * .35) reload(b);
+      if (ai.kn) { const k = ai.kn, dk = Math.hypot(k.x - b.x, k.z - b.z); ai.flT = (ai.flT || 0) - dt;
+        if (ai.flT <= 0) { ai.flT = 2 + rnd() * 1.5; ai.fl = null; if (dk > 6 && rnd() < (Dd.flank || .45)) { const side = rnd() < .5 ? -1 : 1, R2 = Math.max(4, Math.min(dk * .65, W.want || 8)), base = Math.atan2(b.x - k.x, b.z - k.z);
+          for (const off of [1.3, .95, 1.7]) { const a = base + side * off, fx2 = k.x + Math.sin(a) * R2, fz2 = k.z + Math.cos(a) * R2; if (Math.abs(fx2) < HX - 1.5 && Math.abs(fz2) < HZ - 1.5 && !blockedAt(fx2, fz2, .45)) { ai.fl = [fx2, fz2]; break; } } } }
+        if (ai.fl && Math.hypot(ai.fl[0] - b.x, ai.fl[1] - b.z) < 1.2) ai.fl = null; goal = ai.fl || [k.x, k.z]; if (!ai.fl && dk < 1.2 && !see) ai.kn = null; }
+      else { ai.roamT = (ai.roamT || 0) - dt; if (!ai.roam || ai.roamT <= 0 || Math.hypot(ai.roam[0] - b.x, ai.roam[1] - b.z) < 1.5) { ai.roamT = 5 + rnd() * 3; const near = p.alive && rnd() < .65; let rx = 0, rz = 0;
+          for (let tries = 0; tries < 14; tries++) { rx = near ? p.x + (rnd() - .5) * 24 : (rnd() - .5) * (AW - 8); rz = near ? p.z + (rnd() - .5) * 24 : (rnd() - .5) * (AD - 8); if (Math.abs(rx) < HX - 2 && Math.abs(rz) < HZ - 2 && !blockedAt(rx, rz, .45)) break; } ai.roam = [rx, rz]; }
+        goal = ai.roam; } }
+    if (flee) { goal = null; mx = flee[0]; mz = flee[1]; }
     if (goal) { if (ai.rep <= 0 || !ai.path.length) { ai.path = bfs(b.x, b.z, goal[0], goal[1]); ai.rep = .5; } const nxt = ai.path[0]; if (nxt) { const ex = nxt[0] - b.x, ez = nxt[1] - b.z; if (Math.hypot(ex, ez) < .25) ai.path.shift(); else { mx = ex; mz = ez; } } }
     if (ai.stagger > 0) { mx = mz = 0; }
     const sp = W.speed * Dd.spd * (goal && !see ? 1.08 : .95) * (b.dashT > 0 ? 3.2 : 1);
@@ -699,7 +739,7 @@ const Arena = (() => {
   const css = `.ov-arena{position:absolute;inset:0;font-family:'Arial Black','Segoe UI',Arial,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;pointer-events:none}
 .ov-arena .ab{pointer-events:auto;cursor:pointer;border:0;border-radius:10px;font:900 15px 'Arial Black',Arial,sans-serif;padding:10px 16px;color:#fff;background:#2b6cff;box-shadow:0 4px 0 #1a3f99;text-shadow:0 2px 0 #0006}
 .ov-arena .ab:active{transform:translateY(3px);box-shadow:0 1px 0 #1a3f99}.ov-arena .ab.g{background:#21b35b;box-shadow:0 4px 0 #137a3b}.ov-arena .ab.x{background:#3a3f4a;box-shadow:0 4px 0 #22252c}.ov-arena .ab.on{outline:3px solid #ffd23f}
-.ov-arena .back{position:absolute;top:10px;left:10px}.ov-arena .mute{position:absolute;top:10px;left:128px}
+.ov-arena .back{position:absolute;top:10px;left:10px}.ov-arena .mute{position:absolute;top:10px;left:128px}.ov-arena > button.ab{z-index:25}
 .ov-arena .score{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#0d0f16cc;border-radius:12px;padding:6px 14px;font-size:22px;text-shadow:0 2px 0 #000}
 .ov-arena .score .bl{color:#6bb8ff}.ov-arena .score .rd{color:#ff6b6b}.ov-arena .score small{font-size:11px;color:#cfd6e4;letter-spacing:1px}
 .ov-arena .hp{position:absolute;left:12px;bottom:14px;width:min(260px,40%);}.ov-arena .hp i{display:block;height:18px;border-radius:9px;background:#0d0f16cc;overflow:hidden;border:2px solid #000}.ov-arena .hp em{display:block;height:100%;background:linear-gradient(#5dff9b,#21b35b);transition:width .12s}
@@ -747,13 +787,15 @@ const Arena = (() => {
 .ov-arena .skip{position:absolute;bottom:18px;right:22px;font:500 11px "Helvetica Neue",Arial;color:#777;letter-spacing:1px}.ov-arena .mus{position:absolute;top:10px;left:236px}.ov-arena .thr{position:absolute;right:22px;bottom:132px;font:700 11px "Helvetica Neue",Arial;letter-spacing:2px;color:#e8dcc4;text-shadow:0 1px 3px #000}
 .ov-arena .board{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(10,10,12,.78);padding:10px 16px;display:none;font:600 13px "Helvetica Neue",Arial;letter-spacing:1px}.ov-arena .board td,.ov-arena .board th{padding:3px 12px;text-align:left}.ov-arena .board tr.me{color:#ffd23f}.ov-arena .board tr.al{color:#7fc0ff}.ov-arena .board tr.en{color:#ff8a8a}
 .ov-arena .pay{margin:8px 0 4px;padding:8px 12px;border-radius:8px;background:rgba(255,210,63,.14);border:1px solid rgba(255,210,63,.5);color:#ffd23f;font:700 14px -apple-system,Arial}.ov-arena .pay.none,.ov-arena .pay.soft{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15);color:#b8c0d4;font-weight:600;font-size:12px}
+.ov-arena .ddi{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}.ov-arena .ddi i{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;border-top:9px solid rgba(255,35,35,.95);border-left:9px solid transparent;border-right:9px solid transparent;box-sizing:border-box;filter:drop-shadow(0 0 8px rgba(255,0,0,.9));}
+.ov-arena .hitm.hs{filter:sepia(1) saturate(8) hue-rotate(-8deg) brightness(1.15)}
 .ov-arena .stance{position:absolute;left:18px;bottom:66px;font:700 11px "Helvetica Neue",Arial;letter-spacing:3px;color:#e8dcc4;text-shadow:0 1px 3px #000;display:none}.ov-arena.crouched .stance{display:block}
 .ov-arena .tduck{position:absolute;right:92px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 11px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tduck{display:block}
 .ov-arena .tads{position:absolute;right:20px;bottom:180px;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid #fff;color:#fff;font:800 12px Arial;display:none;pointer-events:auto;touch-action:none}.ov-arena.touch .tads{display:block}.ov-arena .ttl{cursor:default;pointer-events:auto}@media(max-width:640px){.ov-arena .wps.g6{grid-template-columns:repeat(2,1fr)}.ov-arena .timers{bottom:44px}.ov-arena .cam{top:52px;right:10px}}`;
   function attach(host) {
     if (!document.getElementById("arena-css")) { const st = document.createElement("style"); st.id = "arena-css"; document.head.appendChild(st); } document.getElementById("arena-css").textContent = css;
     overlay = document.createElement("div"); overlay.className = "ov-arena" + (input.touch ? " touch" : "") + (input.fp ? " fp" : ""); host.appendChild(overlay);
-    overlay.innerHTML = `<div class="vig"></div><div class="grain"></div><canvas class="mm" width="170" height="170"></canvas><div class="kp"></div><div class="intro"></div><div class="np"></div><div class="xh"></div><div class="hitm"></div><div class="ban"></div><div class="feed"></div>
+    overlay.innerHTML = `<div class="vig"></div><div class="grain"></div><canvas class="mm" width="170" height="170"></canvas><div class="kp"></div><div class="intro"></div><div class="np"></div><div class="xh"></div><div class="hitm"></div><div class="ddi"></div><div class="ban"></div><div class="feed"></div>
       <div class="score"><span class="bl"><i class="l0">YOU</i> <b class="k0">0</b></span><small class="rnd">ROUND 1</small><span class="rd"><b class="k1">0</b> <i class="l1">BOT</i></span></div><div class="board"></div><div class="thr"></div>
       <div class="hp"><i class="ar"><em style="width:0"></em></i><b class="hpn">100</b><i class="hpi"><em style="width:100%"></em></i></div><div class="ammo"><small class="wn"></small><b class="am"></b><div class="rel"><em style="width:0"></em></div></div>
       <div class="timers"></div><div class="slots"></div><div class="help"></div>
@@ -811,6 +853,14 @@ const Arena = (() => {
     genLayout(opts.map || "canyon"); smokers = []; flags = []; buildScene(); builtMap = curMap; scene.add(cam); meds = MED.map(() => { const m = medkit.clone(); m.visible = false; scene.add(m); return m; }); flames = []; scene.traverse(o => { if (o.name === "flame" || o.name === "fireLight") flames.push(o); }); puffs = []; rockets = []; booms = []; scorch = []; trail = null; drop = null; }
   function feed(html) { const f = overlay && overlay.querySelector(".feed"); if (!f) return; const d = document.createElement("div"); d.innerHTML = html; f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); }
   function banner(txt, col) { const b = overlay && overlay.querySelector(".ban"); if (!b) return; b.textContent = txt; b.style.color = col; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); }
+  function headSfx() { const a = audio(); if (!a) return; const t = a.currentTime; for (const [f, v] of [[2200, .07], [3300, .045], [1100, .05]]) { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .34); } }
+  function dmgDir(att) { const box = overlay && overlay.querySelector(".ddi"); if (!box || !cam) return; cam.updateMatrixWorld(); const v = new THREE.Vector3(att.x, 1.2, att.z).project(cam); let x = v.x, y = v.y; if (v.z > 1) { x = -x; y = -y; } if (Math.abs(x) < .02 && Math.abs(y) < .02) y = 1;
+    const d = document.createElement("i"); d.style.transform = `rotate(${Math.atan2(x, y) * 180 / Math.PI}deg)`; box.appendChild(d); ddis.push({d, t0: performance.now()}); while (ddis.length > 6) ddis.shift().d.remove(); }
+  let ddis = []; function ddiTick() { const now = performance.now(); ddis = ddis.filter(o => { const a = (now - o.t0) / 1000; if (a > 1.3) { o.d.remove(); return false; } o.d.style.opacity = a < .55 ? 1 : 1 - (a - .55) / .75; return true; }); }
+  function footstep(e, d) { const a = audio(); if (!a || !cam) return; const t = a.currentTime, v = new THREE.Vector3(e.x, .2, e.z).project(cam), px = Math.max(-1, Math.min(1, v.z > 1 ? -v.x : v.x)), n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    n.buffer = noiseBuf; f.type = "lowpass"; f.frequency.value = (TH_STEP[curMap] || 700) * (.85 + rnd() * .3); g.gain.setValueAtTime(.075 * (1 - d / 16) * (e.crouch ? .4 : 1), t); g.gain.exponentialRampToValueAtTime(.0001, t + .09); n.connect(f); f.connect(g);
+    if (a.createStereoPanner) { const pn = a.createStereoPanner(); pn.pan.value = px * .85; g.connect(pn); pn.connect(a.destination); } else g.connect(a.destination); n.start(t); n.stop(t + .1); }
+  const TH_STEP = {canyon: 650, snow: 420, urban: 1100};
   function flash(sel) { const el = overlay && overlay.querySelector(sel); if (!el) return; el.classList.add("go"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("go"), sel === ".vig" ? 90 : 70); }
   function hudTick() { if (!overlay || !ents.length) return; const me = ents[0], q = s => overlay.querySelector(s);
     q(".rnd").textContent = `${MODES[gm()].toUpperCase()} · FIRST TO ${GOAL()} · ROUND ${round} · ${D().label.toUpperCase()}`;
@@ -831,7 +881,7 @@ const Arena = (() => {
   function blood(v) { sparks(new THREE.Vector3(v.x, 1.1, v.z), 14, 0x8a0f0f); const m = new THREE.Mesh(new THREE.CircleGeometry(.55 + rnd() * .3, 18), new THREE.MeshBasicMaterial({color: 0x4a0606, transparent: true, opacity: .7, depthWrite: false}));
     m.rotation.x = -Math.PI / 2; m.position.set(v.x - Math.sin(v.yaw) * .9, .013, v.z - Math.cos(v.yaw) * .9); scene.add(m); scorch.push({m, life: 8}); }
   const ord = n => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
-  function killPopup(n) { const el = overlay && overlay.querySelector(".kp"); if (!el) return; el.innerHTML = `<div class="kpn">${ord(n).toUpperCase()} KILL</div><div class="kpx">ENEMY KILLED <b>100</b></div>`; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); }
+  function killPopup(n, hs) { const el = overlay && overlay.querySelector(".kp"); if (!el) return; el.innerHTML = `<div class="kpn">${ord(n).toUpperCase()} KILL</div><div class="kpx">ENEMY KILLED <b>100</b>${hs ? ` · HEADSHOT <b>+50</b>` : ""}</div>`; el.classList.remove("go"); void el.offsetWidth; el.classList.add("go"); }
   let mmT = 0; function minimap() { const c = overlay && overlay.querySelector(".mm"); if (!c || !ents.length) return; const g = c.getContext("2d"), W2 = c.width, me = ents[0], sc = 3.4;
     g.clearRect(0, 0, W2, W2); g.save(); g.beginPath(); g.arc(W2 / 2, W2 / 2, W2 / 2 - 2, 0, 7); g.clip(); g.fillStyle = "rgba(20,18,14,.55)"; g.fillRect(0, 0, W2, W2);
     g.translate(W2 / 2, W2 / 2); g.rotate(me.yaw + Math.PI); g.scale(-1, 1);
@@ -951,7 +1001,9 @@ const Arena = (() => {
 
   /* ---------- per frame ---------- */
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1), tmp = new THREE.Vector3();
+  let hitStop = 0;
   function frame(dt, w, h) {
+    if (hitStop > 0) { hitStop -= dt; dt *= .07; } if (ddis.length) ddiTick();
     time += stage === "play" ? dt : 0; const t = performance.now() / 1000;
     if (ticker) ticker.offset.x = (ticker.offset.x + dt * .04) % 1;
     const orb = scene.getObjectByName("orb"); if (orb) { orb.rotation.y += dt * 1.5; orb.position.y = 3.9 + Math.sin(t * 2) * .12; }
@@ -983,7 +1035,8 @@ const Arena = (() => {
         else if (input.touch && bot.alive && los(me, bot)) { let d = Math.atan2(bot.x - me.x, bot.z - me.z) - me.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < .25) me.yaw += d * Math.min(1, dt * 6); }
         trigger(me, firing && !sprint, dt);
       } else if (me.alive) trigger(me, false, dt);
-      for (const b2 of ents) if (b2.isBot && b2.alive) { if (stage === "play") think(b2, pickTarget(b2, dt), dt); else trigger(b2, false, dt); }
+      for (const b2 of ents) if (b2.isBot && b2.alive) { if (stage === "play") think(b2, pickTarget(b2, dt), dt); else trigger(b2, false, dt);
+        if (b2.moving && stage === "play" && ents[0]) { const dd = Math.hypot(b2.x - ents[0].x, b2.z - ents[0].z); b2.stepT = (b2.stepT || 0) - dt; if (dd < 16 && b2.stepT <= 0) { b2.stepT = b2.crouch ? .55 : .33; footstep(b2, dd); } } }
       if (stage === "play") stepPickups(dt, t);
       for (const e of ents) { const g = e.g, u = g.userData;
         if (!e.alive && e.fallT != null) { e.fallT += dt; const k = Math.min(1, e.fallT / .55); g.rotation.x = -k * k * 1.52; u.armL.rotation.set(-2.6 * k, 0, .3); u.armR.rotation.set(-2.4 * k, 0, -.3); if (u.kneeL) { u.kneeL.rotation.x = .4 * k; u.kneeR.rotation.x = .1; }
@@ -1030,5 +1083,5 @@ const Arena = (() => {
     addEventListener("keydown", kd, true); addEventListener("keyup", ku, true); addEventListener("pointermove", onMove); c.cv.addEventListener("pointerdown", onDown); addEventListener("pointerup", onUp); addEventListener("pointercancel", onUp); c.cv.addEventListener("contextmenu", noCtx); c.cv.addEventListener("wheel", onWheel, {passive: false}); }
   function stop() { active = false; Music.stop(); if (!ctx) return; removeEventListener("keydown", kd, true); removeEventListener("keyup", ku, true); removeEventListener("pointermove", onMove); ctx.cv.removeEventListener("pointerdown", onDown); removeEventListener("pointerup", onUp); removeEventListener("pointercancel", onUp); ctx.cv.removeEventListener("contextmenu", noCtx); ctx.cv.removeEventListener("wheel", onWheel);
     if (document.pointerLockElement) try { document.exitPointerLock(); } catch (e) {} ctx.cv.style.cursor = ""; if (overlay) overlay.remove(); overlay = null; if (stage === "play" || stage === "pause" || stage === "end") stage = "menu"; }
-  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _equip: id => equip(ents[0], id), _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length, _music: Music, _intro: () => introT, _drawIntro: t => drawIntro(t), _introHold: v => { introHold = v; if (v) intro(); }, _thrown: () => nades.map(n => ({x: n.m.position.x, y: n.m.position.y, z: n.m.position.z})), _mines: () => mines.length};
+  return {start, stop, frame, attach: h => { if (overlay) overlay.remove(); attach(h); }, get stage() { return stage; }, get mode() { return opts.mode; }, get fp() { return input.fp; }, _start: startMatch, _skip: () => endIntro(), _crouch: v => { input.crouch = v; }, _equip: id => equip(ents[0], id), _next: nextRound, get round() { return round; }, _ents: () => ents, _toggle: toggleMode, _fp: setFP, _pitch: v => { input.pitch = v; }, _clear: (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), [tw] = rayWall(a.x, a.z, (b.x - a.x) / d, (b.z - a.z) / d, false); return tw > d; }, _drop: () => { dropT = 0; }, _fire: v => { input.fire = v; input.mouse = null; input.touch = false; }, _meds: () => meds.filter(m => m.visible).length, _music: Music, _intro: () => introT, _drawIntro: t => drawIntro(t), _introHold: v => { introHold = v; if (v) intro(); }, _thrown: () => nades.map(n => ({x: n.m.position.x, y: n.m.position.y, z: n.m.position.z})), _mines: () => mines.length};
 })();
