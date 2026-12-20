@@ -444,7 +444,17 @@ const City = (() => {
   function exitRoom() { lastRoom = room; if (mode === "arena" && Arena) Arena.stop();
     if (room) { P.x = wx(room.dc); P.z = wz(room.ar) + (room.face === "s" ? .45 : -.45); P.yaw = room.face === "s" ? 0 : Math.PI; if (blocked(P.x, P.z)) P.z = wz(room.ar); save(); }
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
-    mode = "city"; room = null; roomScene = null; idle = 0; overlays(); }
+    mode = "city"; room = null; roomScene = null; idle = 0; overlays(); const sl = host && host.querySelector(".ov-sleep"); if (sl) sl.style.display = "none"; }
+  /* sleeping in your bed: logs tonight's bedtime against the 23:00 target and shows how the day went */
+  function endDay() { const nb = host && host.querySelector(".ov-night"); if (!nb) return; const now = new Date(), h = now.getHours(), m = now.getMinutes(), hhmm = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+    if (h >= 5 && h < 19) { nb.innerHTML = `<div class="nbox"><h2>It's daytime</h2><p>A nap doesn't end the day. Come back tonight, before 23:00.</p><button data-night="stay">OK</button></div>`; nb.style.display = ""; return; }
+    const onTime = h >= 19 && (h < 23 || (h === 23 && m === 0)), bedDate = h < 5 ? ds(now) : ds(new Date(now.getTime() + 864e5)), closed = h < 5 ? ds(new Date(now.getTime() - 864e5)) : ds(now);
+    const items = itemsFor(closed), st = it => statusOf(it, closed).s, done = items.filter(it => st(it) === "done").length, missed = items.filter(it => st(it) === "missed").length, open = items.length - done - missed;
+    const uni = items.filter(it => it.cat === "uni"), uniDone = uni.filter(it => st(it) === "done").length, late = onTime ? 0 : (h < 5 ? h * 60 + m + 60 : (h - 23) * 60 + m);
+    setDay(bedDate, d => { d.status.bed = {s: onTime ? "done" : "missed", reason: `Slept at ${hhmm}${onTime ? "" : ", target 23:00"} (logged from the bed in the city)`, at: Date.now()}; });
+    nb.innerHTML = `<div class="nbox"><div class="moon">${onTime ? "🌙" : "🌘"}</div><h2>Good night</h2><p class="big">Bedtime logged: <b>${hhmm}</b> · <b class="${onTime ? "ok" : "bad"}">${onTime ? "on time" : late + " min past 23:00"}</b></p>
+      <div class="sum"><span><b>${done}</b> done</span><span><b>${missed}</b> missed</span><span><b>${open}</b> left open</span><span><b>${uniDone}/${uni.length}</b> uni</span></div>
+      <p>${onTime ? "That counts towards your bed streak." : "That's logged as missed for tonight. Tomorrow: in bed by 23:00."} Screens off now.</p><div class="row"><button data-night="leave">Close the city</button><button data-night="stay">Stay</button></div></div>`; nb.style.display = ""; }
 
   /* ---------- loop ---------- */
   function loop() {
@@ -465,6 +475,7 @@ const City = (() => {
       roomCam.aspect = w / h; roomCam.fov = wide ? 50 : 62; roomCam.updateProjectionMatrix();
       roomCam.position.set(cp[0][0] + shift + Math.sin(tt * .12) * 1.6, cp[0][1] + Math.sin(tt * .09) * .25, cp[0][2] + Math.cos(tt * .12) * .5); roomCam.lookAt(cp[1][0] + shift, cp[1][1], cp[1][2]);
       const me = sc.userData.me; walk(me, false, dt); me.rotation.y = Math.PI + Math.sin(t * .7) * .3;
+      { const sl = host && host.querySelector(".ov-sleep"), want = room && room.id === "home" ? "" : "none"; if (sl && sl.style.display !== want) sl.style.display = want; }
       if (composer) { composer.passes[0].scene = sc; composer.passes[0].camera = roomCam; if (composer._w !== w || composer._h !== h) { composer.setSize(w, h); composer._w = w; composer._h = h; } composer.render(); } else renderer.render(sc, roomCam);
       raf = requestAnimationFrame(loop); return;
     }
@@ -566,7 +577,7 @@ const City = (() => {
         const [sc, sr] = tileOf(P.x, P.z); if (b) { path = bfs(sc, sr, b.dc, b.ar); path.push([b.dc, b.dr]); } else path = solid(tc, tr) ? [] : bfs(sc, sr, tc, tr); cv.focus({preventScroll: true}); });
     }
     if (needBuild) { build(); setupComposer(); }
-    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button><button class="ov-fly" title="Fly (double-tap ⌘)">Fly</button><div class="ov-updown" style="display:none"><button data-fly="up">▲</button><button data-fly="down">▼</button></div><button class="ov-talk" style="display:none"></button><div class="ov-errand" style="display:none"></div><div class="ov-chat" style="display:none"><input maxlength="120" placeholder="Say something… (Enter to send, Esc to close)"></div><button class="ov-chatbtn" title="Chat (Enter)">💬</button>`; host.prepend(cv);
+    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button><button class="ov-fly" title="Fly (double-tap ⌘)">Fly</button><div class="ov-updown" style="display:none"><button data-fly="up">▲</button><button data-fly="down">▼</button></div><button class="ov-talk" style="display:none"></button><button class="ov-sleep" style="display:none">🛏 Press I to sleep and end the day</button><div class="ov-night" style="display:none"></div><div class="ov-errand" style="display:none"></div><div class="ov-chat" style="display:none"><input maxlength="120" placeholder="Say something… (Enter to send, Esc to close)"></div><button class="ov-chatbtn" title="Chat (Enter)">💬</button>`; host.prepend(cv);
     host.classList.toggle("fs", fsOn); fsBtn();
     overlays(); if (mode === "arena" && Arena) Arena.attach(host); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
   }
@@ -590,6 +601,7 @@ const City = (() => {
   addEventListener("keydown", e => {
     if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
     if (e.key === "Meta") { if (!e.repeat && mode === "city") { const now = performance.now(); if (fly.clean && now - fly.metaT < 400) { fly.clean = false; toggleFly(); } else fly.clean = true; fly.metaT = now; } return; } else fly.clean = false;
+    if (e.code === "KeyI" && mode === "room" && room && room.id === "home" && !e.metaKey && !e.ctrlKey && !e.altKey) { endDay(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (mode === "city" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.code === "KeyE" && life.nearN) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.code === "Enter" || e.code === "Slash") { openChat(); e.preventDefault(); e.stopImmediatePropagation(); return; } }
@@ -602,6 +614,8 @@ const City = (() => {
     if (e.target.closest && e.target.closest(".ov-fs")) { setFS(); return; }
     if (e.target.closest && e.target.closest(".ov-fly")) { toggleFly(); return; }
     if (e.target.closest && e.target.closest(".ov-talk") && life.nearN) { talk(life.nearN); return; }
+    if (e.target.closest && e.target.closest(".ov-sleep")) { endDay(); return; }
+    if (e.target.closest && e.target.closest("[data-night]")) { const nb = host.querySelector(".ov-night"); if (nb) nb.style.display = "none"; if (e.target.closest("[data-night]").dataset.night === "leave") exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-chatbtn")) { openChat(); return; }
     if (e.target.closest && e.target.closest("#exitRoom")) { exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-go") && near) { const b = near; path = []; P.x = wx(b.dc); P.z = wz(b.dr); enter(b); }
