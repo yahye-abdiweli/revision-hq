@@ -758,11 +758,11 @@ const Arena = (() => {
     e.lastShot = sup ? 0 : performance.now(); hearShot(e, sup ? 9 : 30);
     if (W.lob) { throwNade(e, {speed: 15, up: 3.4, fuse: 1.8, dmg: W.dmg, splash: W.splash, impact: true, from: mz}); return; }
     if (W.rocket) { const a = e.yaw + (rnd() - .5) * 2 * W.spread; rocket(e, mz, a); if (e.gun.userData.loaded) e.gun.userData.loaded.visible = e.mag > 0; return; }
-    const spr = W.spread * (e.moving ? 1.7 : 1) * (e.crouch ? .7 : 1) * (1 + e.bloom) * (!e.isBot && input.fp && vm ? 1 - .72 * vm.userData.adsK : 1) * (A2 && A2.laser && input.laser && !(vm && vm.userData.adsK > .5) ? .6 : 1); e.bloom = Math.min(1.2, e.bloom + .12 * gr); const hitsBy = new Map(), at = new Map(), heads = new Map();
+    const pl3 = !e.isBot && input.fp, spr = W.spread * (pl3 ? .55 : 1) * (e.moving ? (pl3 ? 1.35 : 1.7) : 1) * (e.crouch ? .7 : 1) * (1 + (pl3 ? Math.min(.55, e.bloom) : e.bloom)) * (pl3 && vm ? 1 - .85 * vm.userData.adsK : 1) * (A2 && A2.laser && input.laser && !(vm && vm.userData.adsK > .5) ? .6 : 1); e.bloom = Math.min(1.2, e.bloom + .12 * gr); const hitsBy = new Map(), at = new Map(), heads = new Map();
     const ln = !e.isBot && input.fp ? (input.leanK || 0) * .42 : 0; let sx = e.x - Math.cos(e.yaw) * ln, sz = e.z + Math.sin(e.yaw) * ln;
     const aim3d = !e.isBot && input.fp && cam, eyeY = aim3d ? cam.position.y : 0; let bYaw = e.yaw, bPitch = 0;
     if (aim3d) { const cd = new THREE.Vector3(); cam.updateMatrixWorld(); cam.getWorldDirection(cd); bYaw = Math.atan2(cd.x, cd.z); bPitch = Math.asin(Math.max(-1, Math.min(1, cd.y))); sx = cam.position.x; sz = cam.position.z; }
-    for (let p = 0; p < (W.pellets || 1); p++) { const a = bYaw + (rnd() - .5) * 2 * spr, dx = Math.sin(a), dz = Math.cos(a), va = aim3d ? bPitch + (rnd() - .5) * 2 * spr * .8 : 0; let [tw] = rayWall(sx, sz, dx, dz, e.crouch); let hitT = Infinity, hitE = null;
+    for (let p = 0; p < (W.pellets || 1); p++) { const a = bYaw + (rnd() - .5) * 2 * spr, dx = Math.sin(a), dz = Math.cos(a), va = aim3d ? bPitch + (rnd() - .5) * 2 * spr * .6 : 0; let [tw] = rayWall(sx, sz, dx, dz, e.crouch); let hitT = Infinity, hitE = null;
       for (const foe of ents) { if (!foe.alive || !enemy(e, foe)) continue; const rad = aim3d ? .3 : .44, fx2 = foe.x - sx, fz2 = foe.z - sz, b = fx2 * dx + fz2 * dz, c = fx2 * fx2 + fz2 * fz2 - rad * rad, disc = b * b - c; if (disc < 0 || b <= 0) continue; let th = b - Math.sqrt(disc);
         if (aim3d) { const yb = eyeY + Math.tan(va) * th, top = foe.crouch ? 1.4 : 1.88; if (yb < .05 || yb > top) continue; }
         if (foe.crouch) for (const q of lowRects) { const tt = rayRect(sx, sz, dx, dz, q); if (tt < th && tt > th - BEHIND) { th = Infinity; tw = Math.min(tw, tt); } } if (th < hitT) { hitT = th; hitE = foe; } }
