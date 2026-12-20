@@ -479,7 +479,8 @@ const Arena = (() => {
   let ac = null, noiseBuf = null;
   function audio() { if (opts.mute) return null; try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noiseBuf = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2); } if (ac.state === "suspended") ac.resume(); return ac; } catch (e) { return null; } }
   function sfx(kind, W, far) { const a = audio(); if (!a) return; const t = a.currentTime, g = a.createGain(); g.connect(a.destination); const vol = far ? .05 : .11;
-    if (kind === "shot") { const n = a.createBufferSource(); n.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = W.tone * (far ? 1.4 : 2.6); n.connect(f); f.connect(g); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); n.start(t); n.stop(t + .14);
+    if (kind === "shot") { gunShot(a, W, far); return; }
+    if (kind === "shot_old") { const n = a.createBufferSource(); n.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = W.tone * (far ? 1.4 : 2.6); n.connect(f); f.connect(g); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); n.start(t); n.stop(t + .14);
       const o = a.createOscillator(); o.frequency.setValueAtTime(W.tone / 6, t); o.frequency.exponentialRampToValueAtTime(40, t + .08); const g2 = a.createGain(); g2.gain.setValueAtTime(vol * .9, t); g2.gain.exponentialRampToValueAtTime(.001, t + .09); o.connect(g2); g2.connect(a.destination); o.start(t); o.stop(t + .1); return; }
     const o = a.createOscillator(); o.type = kind === "oof" ? "square" : "sine"; o.connect(g);
     if (kind === "hit") { o.frequency.value = 1500; g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.start(t); o.stop(t + .06); }
@@ -489,6 +490,23 @@ const Arena = (() => {
     if (kind === "heal") { o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(1040, t + .2); g.gain.setValueAtTime(.05, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.start(t); o.stop(t + .26); } }
 
 
+  /* layered gunshot: crack + body + low thump + mechanical click + outdoor echo tail, per weapon class */
+  let gunBus = null, gunVerb = null, gunNoise = null;
+  const GUNSND = {pistol: [3200, 1400, 120, .28, .9], heavy: [2400, 900, 88, .5, 1.1], smg: [3600, 1700, 140, .22, .75], rifle: [2800, 1100, 84, .55, 1], lmg: [2400, 900, 70, .65, 1.1], shotgun: [1800, 620, 58, .75, 1.25], dmr: [2600, 1000, 70, .85, 1.15], sniper: [2200, 720, 50, 1.35, 1.35], mini: [3000, 1300, 110, .25, .6]};
+  const gunClass = W => ({pistol: "pistol", mpistol: "smg", hand: "heavy", revolver: "heavy", smg: "smg", pdw: "smg", ar: "rifle", raider: "rifle", lmg: "lmg", sg: "shotgun", dbl: "shotgun", dmr: "dmr", sniper: "sniper", mini: "mini"})[W.id] || "rifle";
+  function gunInit(a) { if (gunBus && gunBus.context === a) return; gunBus = a.createDynamicsCompressor(); gunBus.threshold.value = -10; gunBus.ratio.value = 6; gunBus.attack.value = .001; gunBus.release.value = .12; gunBus.connect(a.destination);
+    gunNoise = a.createBuffer(1, a.sampleRate * 1.6 | 0, a.sampleRate); const nd = gunNoise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    gunVerb = a.createConvolver(); const L = a.sampleRate * 1.4 | 0, ir = a.createBuffer(2, L, a.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c), e1 = (a.sampleRate * (.07 + c * .02)) | 0; for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6) * (i < 300 ? 0 : 1) + (i > e1 && i < e1 + 400 ? (Math.random() * 2 - 1) * .5 : 0); } gunVerb.buffer = ir; const vg = a.createGain(); vg.gain.value = .5; gunVerb.connect(vg); vg.connect(gunBus); }
+  function gunShot(a, W, mode) { gunInit(a); if (W.rocket || W.lob) { const t0 = a.currentTime, far0 = mode === "far", n = a.createBufferSource(); n.buffer = gunNoise; const f = a.createBiquadFilter(); f.type = "bandpass"; f.Q.value = .8; f.frequency.setValueAtTime(300, t0); f.frequency.exponentialRampToValueAtTime(2400, t0 + .35); const g = a.createGain(); g.gain.setValueAtTime((far0 ? .05 : .16), t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .5); n.connect(f); f.connect(g); g.connect(gunBus); g.connect(gunVerb); n.start(t0); n.stop(t0 + .55);
+      const o = a.createOscillator(), og = a.createGain(); o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(40, t0 + .2); og.gain.setValueAtTime(far0 ? .08 : .3, t0); og.gain.exponentialRampToValueAtTime(.0001, t0 + .25); o.connect(og); og.connect(gunBus); o.start(t0); o.stop(t0 + .27); return; }
+    const t = a.currentTime + .002, far = mode === true || mode === "far", sup = mode === "sup", pr = .94 + Math.random() * .12, [crk, bod, thp, tail, v0] = GUNSND[gunClass(W)], v = v0 * (far ? .32 : sup ? .4 : 1) * .2;
+    const nz2 = (type, f, q, peak, dec, dur, dest, sweepTo) => { const s2 = a.createBufferSource(); s2.buffer = gunNoise; s2.playbackRate.value = pr; const b = a.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); if (sweepTo) b.frequency.exponentialRampToValueAtTime(sweepTo, t + dur); b.Q.value = q; const g = a.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.0001, t + dec); s2.connect(b); b.connect(g); g.connect(dest || gunBus); s2.start(t, Math.random() * .5); s2.stop(t + dur); return g; };
+    if (!sup) { const c = nz2("bandpass", (far ? crk * .45 : crk) * pr, .7, v * (far ? .5 : 1.1), .035, .05); if (!far) c.connect(gunVerb); }
+    const body = nz2(sup ? "lowpass" : "bandpass", (sup ? 700 : far ? bod * .6 : bod) * pr, sup ? .8 : 1, v * (sup ? 1 : .9), sup ? .06 : .1, .14); body.connect(gunVerb);
+    const o = a.createOscillator(), og = a.createGain(); o.type = "sine"; o.frequency.setValueAtTime(thp * 2 * pr, t); o.frequency.exponentialRampToValueAtTime(thp * .7, t + .08); og.gain.setValueAtTime(v * (far ? .7 : 1.6) * (sup ? .6 : 1), t); og.gain.exponentialRampToValueAtTime(.0001, t + .14); o.connect(og); og.connect(gunBus); o.start(t); o.stop(t + .16);
+    const tl = nz2("lowpass", far ? 700 : 1500, .6, v * (far ? .45 : sup ? .12 : .32), tail * (sup ? .4 : 1), tail + .05, null, far ? 200 : 260); if (!sup) tl.connect(gunVerb);
+    if (!far) { const mc = a.createOscillator(), mg = a.createGain(), mf = a.createBiquadFilter(); mc.type = "square"; mc.frequency.value = 3800 * pr; mf.type = "bandpass"; mf.frequency.value = 4200; mf.Q.value = 3; mg.gain.setValueAtTime(v * (sup ? .7 : .25), t + .012); mg.gain.exponentialRampToValueAtTime(.0001, t + .03); mc.connect(mf); mf.connect(mg); mg.connect(gunBus); mc.start(t + .012); mc.stop(t + .035);
+      if (W.id === "sniper" || W.id === "dbl") { for (const [dt2, f2] of [[.42, 1600], [.55, 2300]]) { const bo = a.createOscillator(), bg = a.createGain(); bo.type = "square"; bo.frequency.value = f2; bg.gain.setValueAtTime(v * .3, t + dt2); bg.gain.exponentialRampToValueAtTime(.0001, t + dt2 + .04); bo.connect(bg); bg.connect(gunBus); bo.start(t + dt2); bo.stop(t + dt2 + .05); } } } }
   function boom(far) { const a = audio(); if (!a) return; const t = a.currentTime, n = a.createBufferSource(); n.buffer = noiseBuf; n.playbackRate.value = .35; const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(80, t + .7);
     const g = a.createGain(); g.gain.setValueAtTime(far ? .18 : .32, t); g.gain.exponentialRampToValueAtTime(.001, t + .8); n.connect(f); f.connect(g); g.connect(a.destination); n.start(t); n.stop(t + .85); }
   function whoosh() { const a = audio(); if (!a) return; const t = a.currentTime, n = a.createBufferSource(); n.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2600, t + .16);
@@ -648,7 +666,7 @@ const Arena = (() => {
     const W = e.W; e.mag--; e.shots++;
     if (W.heatPerShot) { e.heat = (e.heat || 0) + W.heatPerShot; if (e.heat >= 1) { e.heat = 1; e.over = W.cool; e.spin = 0; sfx("reload"); if (!e.isBot) banner("OVERHEATED", "#ff7a3c"); } } e.flashT = .045; const fl = (!e.isBot && input.fp && vm) ? vm.userData.model.userData.flash : e.gun.userData.flash; fl.visible = true; fl.material.rotation = rnd() * 6;
     const A2 = myAtt(e), sup = !!(A2 && A2.supp), gr = A2 && A2.grip ? .6 : 1; if (sup) fl.visible = false;
-    const mz = muzzleOf(e); fx.light.position.copy(mz); fx.light.intensity = sup ? 0 : W.rocket ? 5 : 3; sfx("shot", W, e.isBot || sup); if (!W.rocket) shell(e);
+    const mz = muzzleOf(e); fx.light.position.copy(mz); fx.light.intensity = sup ? 0 : W.rocket ? 5 : 3; sfx("shot", W, e.isBot ? "far" : sup ? "sup" : null); if (!W.rocket) shell(e);
     if (!e.isBot) { shake = Math.max(shake, (W.rocket ? .25 : W.id === "sg" ? .12 : .025) * gr); if (vm) vm.userData.kick = Math.min(.09, (vm.userData.kick || 0) + (W.rocket ? .2 : W.id === "sg" ? .07 : .012 + W.dmg / 2500) * gr); input.kick = Math.min(.09, (input.kick || 0) + (W.rocket ? .06 : .006 + W.dmg / 3000) * gr); if (input.fp) e.yaw += (rnd() - .5) * .004; }
     e.lastShot = sup ? 0 : performance.now(); hearShot(e, sup ? 9 : 30);
     if (W.lob) { throwNade(e, {speed: 15, up: 3.4, fuse: 1.8, dmg: W.dmg, splash: W.splash, impact: true, from: mz}); return; }
@@ -676,7 +694,7 @@ const Arena = (() => {
     if (e.mag <= 0) { e.rel = e.W.reload; sfx("reload"); return; }
     if (!held) { e.idleT = (e.idleT || 0) + dt; if (!e.W.heatPerShot && e.idleT > 1.1 && e.mag < e.W.mag * .5) reload(e); } else e.idleT = 0;
     if (!held) { if (e.cd < 0) e.cd = 0; e.latch = 0; return; } e.prot = 0; if (e.W.spin && e.spin < 1) return;
-    const fm = !e.isBot && !e.W.spin && !e.W.rocket && !e.W.lob ? (opts.fire || "auto") : "auto", cap = fm === "semi" ? 1 : fm === "burst" ? 3 : Infinity; if ((e.latch || 0) >= cap) return;
+    const fm = !e.isBot && ["pistol", "hand", "revolver"].includes(e.W.id) ? "semi" : !e.isBot && !e.W.spin && !e.W.rocket && !e.W.lob ? (opts.fire || "auto") : "auto", cap = fm === "semi" ? 1 : fm === "burst" ? 3 : Infinity; if ((e.latch || 0) >= cap) return;
     let n = 0; while (e.cd <= 0 && e.mag > 0 && n++ < 3 && (e.latch || 0) < cap) { shoot(e); e.latch = (e.latch || 0) + 1; e.cd += 1 / e.W.rate * (fm === "burst" ? .75 : 1); if (stage !== "play") return; } }
   function reload(e) { if (!e.W.melee && e.rel <= 0 && e.mag < e.W.mag) { e.rel = e.W.reload; sfx("reload"); } }
 
@@ -1273,7 +1291,7 @@ const Arena = (() => {
   }
 
   function start(c) { ctx = c; active = true; stage = "menu"; opts.mode = "guns"; round = 1; plus = 0; input = {k: {}, mouse: null, fire: false, joy: null, touch: matchMedia && matchMedia("(pointer: coarse)").matches, ext: c.keys, fp: true, pitch: 0, ads: false, kick: 0};
-    loadLobbyTrack(); if (opts.gm !== "house") { opts.gm = pick(["tdm", "tdm", "ffa", "ffa", "duel"]); opts.map = pick(["canyon", "snow", "urban", "factory"]); } opts.ltab = "deploy"; saveOpts();
+    opts.fire = "auto"; loadLobbyTrack(); if (opts.gm !== "house") { opts.gm = pick(["tdm", "tdm", "ffa", "ffa", "duel"]); opts.map = pick(["canyon", "snow", "urban", "factory"]); } opts.ltab = "deploy"; saveOpts();
     ensureMap(); if (!cam.userData.fill) { const fill = new THREE.PointLight(0xfff0dc, .9, 1.6, 2); fill.position.set(.25, .1, .1); cam.add(fill); cam.userData.fill = fill; }
     for (const e of ents) scene.remove(e.g); ents = []; time = 0; clearDrop(); drawBoard(); cam.userData.init = false;
     attach(c.host); c.cv.style.cursor = "none";
