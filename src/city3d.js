@@ -79,6 +79,8 @@ const City = (() => {
   /* ---------- characters ---------- */
   const ME = {seed: 42, style: "fade", hood: true, cap: false, pack: false, phones: false, glasses: false, eye: 0x3a2a1a};
   function blocky(shirt, pants, skin, hair, opt) {
+    let style = "chunky"; try { style = localStorage.getItem("hq_avstyle") || "chunky"; } catch (e) {}
+    if (typeof Avatar !== "undefined" && Avatar && style === "chunky" && Avatar.chunky) return Avatar.chunky({shirt, pants, skin, hair}, opt);
     if (typeof Avatar !== "undefined" && Avatar) return Avatar.civilian ? Avatar.civilian({shirt, pants, skin, hair}, opt) : Avatar.make({shirt, pants, skin, hair}, opt);
     const g = new THREE.Group(), add = (w, h, d, col, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(col)); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; };
     const limb = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
@@ -601,6 +603,8 @@ const City = (() => {
   addEventListener("keydown", e => {
     if (S.tab !== "town" || !document.getElementById("townHost")) return; if (/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
     if (e.key === "Meta") { if (!e.repeat && mode === "city") { const now = performance.now(); if (fly.clean && now - fly.metaT < 400) { fly.clean = false; toggleFly(); } else fly.clean = true; fly.metaT = now; } return; } else fly.clean = false;
+    if (e.code === "KeyB" && mode === "city" && !e.metaKey && !e.ctrlKey && !e.altKey) { let st = "chunky"; try { st = localStorage.getItem("hq_avstyle") || "chunky"; } catch (er) {} st = st === "chunky" ? "realistic" : "chunky"; try { localStorage.setItem("hq_avstyle", st); } catch (er) {}
+      const t = document.createElement("div"); t.textContent = `Avatars: ${st === "chunky" ? "chunky blocks" : "realistic"}. Reload the page to see it.`; t.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font:600 14px system-ui"; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); e.preventDefault(); return; }
     if (e.code === "KeyI" && mode === "room" && room && room.id === "home" && !e.metaKey && !e.ctrlKey && !e.altKey) { endDay(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (mode === "city" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.code === "KeyE" && life.nearN) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }

@@ -173,5 +173,34 @@ const Avatar = (() => {
     g.userData = {legL: legs[0][0], legR: legs[1][0], kneeL: legs[0][1], kneeR: legs[1][1], armL: arms[0][0], armR: arms[1][0], elbowL: arms[0][1], elbowR: arms[1][1], head, lid, ph: rnd() * 6, blink: 1 + rnd() * 3, modern: true, handY: -.25, real: true};
     return g;
   }
-  return {make, soldier, civilian, camoTex, animate, rbox};
+  /* ---------- chunky block avatars (toy-like: big head, square torso, straight limbs, smiley face) ---------- */
+  const smileCache = {};
+  function smileTex(kind){ if (smileCache[kind]) return smileCache[kind]; const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    g.fillStyle = "#151515"; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(64 + sd * 20, 52, 7, kind === 2 ? 4 : 10, 0, 0, 7); g.fill(); }
+    if (kind === 1) { g.fillStyle = "#fff"; for (const sd of [-1, 1]) { g.beginPath(); g.arc(64 + sd * 20 + 2, 48, 2.6, 0, 7); g.fill(); } }
+    g.strokeStyle = "#151515"; g.lineWidth = 6; g.lineCap = "round"; g.beginPath(); if (kind === 2) { g.moveTo(48, 88); g.lineTo(80, 86); } else { g.moveTo(42, 80); g.quadraticCurveTo(64, 100, 86, 80); } g.stroke();
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return (smileCache[kind] = t); }
+  function chunky(look, opt) {
+    opt = opt || {}; let seed = opt.seed != null ? opt.seed : Math.floor(Math.random() * 1e6); const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const {shirt, pants, skin, hair} = look, g = new THREE.Group(), U = .205;
+    const part = (geom, m, x, y, z, parent) => { const o = new THREE.Mesh(geom, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; o.userData.part = true; (parent || g).add(o); return o; };
+    const pivot = (x, y, z, parent) => { const p = new THREE.Group(); p.position.set(x, y, z || 0); (parent || g).add(p); return p; };
+    const top = mat(shirt, {roughness: .75}), legsM = mat(pants, {roughness: .8}), skinM = mat(skin, {roughness: .6}), hairM = mat(hair, {roughness: .6}), shoe = mat(shade(pants, .45), {roughness: .7});
+    const legY = 2 * U, torsoH = 2 * U, shY = legY + torsoH;
+    const legs = [-1, 1].map(sd => { const hip = pivot(sd * U / 2, legY, 0); part(rbox(U * .98, 2 * U, U, .025), legsM, 0, -U, 0, hip); part(rbox(U, U * .28, U * 1.08, .02), shoe, 0, -2 * U + U * .14, U * .04, hip); return hip; });
+    part(rbox(2 * U, torsoH, U, .03), top, 0, legY + torsoH / 2, 0);
+    const vest = opt.vest; if (vest) { part(rbox(2 * U * 1.04, torsoH * .78, U * 1.12, .03), mat(vest, {roughness: .6}), 0, legY + torsoH * .55, 0); for (let i = 0; i < 3; i++) part(rbox(2 * U * .7, U * .05, .01, .004), mat(shade(vest, .7)), 0, legY + torsoH * (.35 + i * .13), U * .57); }
+    const sleeve = rnd() < .5;
+    const arms = [-1, 1].map(sd => { const sh = pivot(sd * U * 1.5, shY - U * .1, 0); part(rbox(U * .98, 2 * U, U, .025), sleeve ? top : skinM, 0, -U + U * .1, 0, sh); if (!sleeve) part(rbox(U * 1.02, U * .7, U * 1.04, .025), top, 0, -U * .25, 0, sh); return sh; });
+    const head = pivot(0, shY, 0), hs = U * 1.25; part(rbox(hs, hs, hs, .07, 4), skinM, 0, hs / 2 + .01, 0, head);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(hs * .9, hs * .9), new THREE.MeshStandardMaterial({map: smileTex(opt.face != null ? opt.face : Math.floor(rnd() * 3)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2})); face.position.set(0, hs / 2, hs / 2 + .002); head.add(face);
+    const hat = opt.hat || ["none", "hair", "hair", "cap", "beanie", "helmet"][Math.floor(rnd() * 6)];
+    if (hat === "hair") { part(rbox(hs * 1.06, hs * .3, hs * 1.06, .04), hairM, 0, hs * .98, -.003, head); part(rbox(hs * 1.06, hs * .55, hs * .18, .03), hairM, 0, hs * .7, -hs * .47, head); }
+    else if (hat === "cap" || hat === "police") { const cm = mat(hat === "police" ? 0x1f3f8a : [0x111111, 0xb22222, 0x1e5aa8][Math.floor(rnd() * 3)], {roughness: .55}); part(rbox(hs * 1.08, hs * .26, hs * 1.08, .04), cm, 0, hs * 1.02, 0, head); part(rbox(hs * .9, hs * .06, hs * .5, .02), cm, 0, hs * .9, hs * .62, head); if (hat === "police") part(rbox(hs * .2, hs * .2, .01, .004), mat(0xf2c94c, {metalness: .6, roughness: .3}), 0, hs * 1.04, hs * .55, head); }
+    else if (hat === "beanie") part(rbox(hs * 1.08, hs * .4, hs * 1.08, .08), mat([0x2c3e50, 0x8e44ad, 0x16a085][Math.floor(rnd() * 3)], {roughness: .9}), 0, hs * 1.0, 0, head);
+    else if (hat === "helmet") { const hm = mat(0x5a6470, {roughness: .5}); part(rbox(hs * 1.12, hs * .5, hs * 1.12, .1), hm, 0, hs * .95, -.005, head); part(rbox(hs * 1.14, hs * .5, hs * .12, .03), mat(0x111111, {roughness: .4}), 0, hs * .35, hs * .52, head); }
+    g.userData = {legL: legs[0], legR: legs[1], armL: arms[0], armR: arms[1], head, ph: rnd() * 6, modern: false, handY: -2 * U, chunky: true};
+    return g;
+  }
+  return {make, soldier, civilian, chunky, camoTex, animate, rbox};
 })();
