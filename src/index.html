@@ -74,6 +74,17 @@ body.cityfs-on{overflow:hidden}
 .ov-night .nbox{text-align:center;color:#e8e6ff;max-width:420px;padding:20px}.ov-night .moon{font-size:64px}.ov-night h2{margin:6px 0;font-size:34px}.ov-night .big{font-size:17px}.ov-night .ok{color:#7dff9a}.ov-night .bad{color:#ff8a8a}
 .ov-night .sum{display:flex;justify-content:center;gap:14px;margin:12px 0;font-size:14px}.ov-night .sum b{display:block;font-size:24px}.ov-night .row{display:flex;gap:10px;justify-content:center;margin-top:12px}.ov-night button{background:#fff;color:#1a1530;border:0;border-radius:18px;padding:9px 16px;font-weight:800;cursor:pointer}
 .ov-talk{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:5;background:#fff;color:#1a1530;border:0;font-weight:800;padding:9px 16px;border-radius:20px;box-shadow:0 4px 18px #0008;cursor:pointer}
+.ov-life{position:absolute;inset:0;pointer-events:none;z-index:4;font-family:-apple-system,"Segoe UI",Arial,sans-serif}
+.ov-life .bars{position:absolute;right:62px;top:12px;display:flex;gap:8px}.ov-life .bar{width:150px!important}@media (max-width:900px){.ov-life .bars{top:auto;bottom:140px;right:50%;transform:translateX(50%)}}
+.ov-life .bar{position:relative;width:170px;height:26px;border-radius:13px;background:rgba(10,14,30,.75);overflow:hidden;box-shadow:0 3px 10px #0006}
+.ov-life .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:13px;transition:width .4s}
+.ov-life .bar span{position:relative;display:block;text-align:center;line-height:26px;color:#fff;font-weight:800;font-size:13px;text-shadow:0 1px 2px #000}
+.ov-life .cash{position:absolute;left:14px;top:50%;transform:translateY(-60px);background:linear-gradient(#3ccf6e,#1fa04f);color:#fff;font-weight:900;font-size:20px;padding:5px 14px;border-radius:10px;box-shadow:0 3px 10px #0006,inset 0 -3px 0 #0002}
+.ov-life .jobline{position:absolute;left:14px;top:50%;transform:translateY(-14px);color:#fff;font-weight:700;font-size:13px;text-shadow:0 1px 3px #000;max-width:220px}
+.ov-life .lbtns{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.ov-life .lbtns button{min-width:118px;padding:10px 12px;border:0;border-radius:12px;font-weight:900;font-size:14px;color:#fff;cursor:pointer;box-shadow:0 3px 10px #0006,inset 0 -3px 0 #0003}
+.ov-life [data-cl=job]{background:linear-gradient(#2fbf71,#1b8f50)}.ov-life [data-cl=car]{background:linear-gradient(#3d8bff,#1f5fd1)}
+.ov-act{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:5;background:rgba(10,14,30,.82);color:#fff;font-weight:800;font-size:15px;padding:9px 16px;border-radius:12px;border:2px solid #ffd23f;cursor:pointer;white-space:nowrap}
 .ov-errand{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:4;background:#ffd23f;color:#1a1530;font-weight:800;font-size:13px;padding:6px 12px;border-radius:9px;box-shadow:0 3px 12px #0007;max-width:80%;text-align:center}
 .ov-chat{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);z-index:6;width:min(520px,90%)}.ov-chat input{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:2px solid #ffd23f;background:#0e0b1ef2;color:#fff;font-size:15px}
 .earn{margin-top:12px}.earn summary{cursor:pointer;font-weight:700}.earn table{width:100%;border-collapse:collapse;margin-top:6px}.earn td{padding:3px 4px;border-bottom:1px solid #2a2548}.earn td:last-child{text-align:right;color:#ffd23f}

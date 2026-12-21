@@ -163,7 +163,7 @@ const City = (() => {
     scene.traverse(o => { if (o.name === "lamppool") { o.material.opacity = .32 * e.night; o.visible = e.night > .05; } else if (o.name === "lampbulb") o.material.color.setRGB(1, .94, .75).multiplyScalar(.6 + 2.6 * e.night); });
     if (force || Math.abs((applyEnv.lastNight || -1) - e.night) > .02) { applyEnv.lastNight = e.night; scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { if (!m || !m.emissive) continue; if (m.userData.baseE == null) m.userData.baseE = m.emissiveIntensity; m.emissiveIntensity = m.userData.baseE * (.12 + .88 * e.night); } }); }
     return e; }
-  function build() {
+  function build() { setTimeout(() => { if (scene) { clBuild(); if (CL.job === "delivery" && !cl.parcel) newParcel(); } }, 0);
     makeGrid(); scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x8a96a8, 26, 74);
     scene.add(skyDome());
     hemi = new THREE.HemisphereLight(0xbcd0ff, 0x4a4436, .6); scene.add(hemi);
@@ -355,7 +355,7 @@ const City = (() => {
     return `<div class="chud"><div><span class="lbl">XP</span><b>${e.xp}</b><i class="xp"><em style="width:${Math.round(e.into / e.need * 100)}%"></em></i></div><div><span class="lbl">Level</span><b>${e.level}</b></div><div><span class="lbl">Coins</span><b class="gold">${fmtC(e.coins)}</b></div><div><span class="lbl">Rep</span><b>★ ${life.rep}</b></div><div><span class="lbl">Bed streak</span><b>${e.streak} ${e.streak === 1 ? "night" : "nights"}</b></div><div class="small muted">${S.db ? "Saved to your account" : "Not saving"}</div></div>`;
   }
   function overlays() {
-    if (!host) return;
+    if (!host) return; clHUD();
     const h = host.querySelector(".ov-hud"), w = host.querySelector(".ov-week"), p = host.querySelector(".ov-panel"), go = host.querySelector(".ov-go");
     h.innerHTML = hud();
     for (const sel of [".ov-fly", ".ov-chatbtn"]) { const el = host.querySelector(sel); if (el) el.style.display = mode === "city" ? "" : "none"; }
@@ -421,7 +421,9 @@ const City = (() => {
     if (life.active && life.active.npc === n) { if (life.active.type === "fetch" && life.active.have) complete(); else bubble(n, life.active.type === "fetch" ? `Still need ${life.active.item} from the ${bname(life.active.bld)}!` : `Did you drop it at the ${bname(life.active.bld)} yet?`, 3, u.name); return; }
     if (u.offer && !life.active) { if (!u.asked) { u.asked = true; bubble(n, u.offer.ask + " (E to accept)", 7, u.name); } else accept(n); return; }
     bubble(player, pick(["Hey!", "Yo!", "You good?"]), 2, "You"); life.pending.push({n, text: pick(REPLIES[0][1]) + " " + pick(AMBIENT), t: .7}); }
-  function onEnterBuilding(b) { const a = life.active; if (!a || a.bld !== b.id) return; if (a.type === "fetch" && !a.have) { a.have = true; toast(`Picked up ${a.item}. Take it back to ${a.who}.`); lifeHUD(); } else if (a.type === "deliver") { toast(`Dropped off ${a.item} at the ${b.name}.`); complete(); } }
+  function onEnterBuilding(b) { if (b.id === "kitchen" && CL.hunger < 90) { if (CL.cash >= PAY.meal) { CL.cash -= PAY.meal; CL.hunger = 100; clSave(); clToast(`Proper meal at the Diner: hunger full. -$${PAY.meal}.`); } else clToast(`A Diner meal is $${PAY.meal}. Earn cash with a job (Job button).`); }
+    if (b.id === "home" && CL.sleep < 100) { CL.sleep = Math.min(100, CL.sleep + 15); clSave(); }
+    const a = life.active; if (!a || a.bld !== b.id) return; if (a.type === "fetch" && !a.have) { a.have = true; toast(`Picked up ${a.item}. Take it back to ${a.who}.`); lifeHUD(); } else if (a.type === "deliver") { toast(`Dropped off ${a.item} at the ${b.name}.`); complete(); } }
   function stepLife(dt, t) {
     life.offerT -= dt; if (life.offerT <= 0 && !life.active && !npcs.some(n => n.userData.offer)) { offerTo(pick(npcs)); life.offerT = 45; }
     let near = null, nd = 1.7; for (const n of npcs) { const u = n.userData, d = Math.hypot(n.position.x - P.x, n.position.z - P.z); if (d < nd && !fly.on && !fly.landing) { nd = d; near = n; }
@@ -436,6 +438,76 @@ const City = (() => {
   function sendChat(text) { text = text.trim().slice(0, 120); if (!text) return; bubble(player, text, 5, "You"); let best = null, bd = 5.5; for (const n of npcs) { const d = Math.hypot(n.position.x - P.x, n.position.z - P.z); if (d < bd) { bd = d; best = n; } }
     if (best) { const u = best.userData; u.talkT = 4; u.route = []; best.rotation.y = Math.atan2(P.x - best.position.x, P.z - best.position.z); reply(best, text); } }
 
+  /* ---------- City Life: hunger and sleep, city cash, food carts, jobs (police, delivery), your own car ---------- */
+  const CL = (() => { let st; try { st = JSON.parse(localStorage.getItem("hq-citylife")) || null; } catch (e) {} return Object.assign({cash: 120, hunger: 100, sleep: 100, job: null, arrests: 0, deliveries: 0}, st || {}); })();
+  const clSave = () => { try { localStorage.setItem("hq-citylife", JSON.stringify({cash: CL.cash, hunger: CL.hunger, sleep: CL.sleep, job: CL.job, arrests: CL.arrests, deliveries: CL.deliveries})); } catch (e) {} };
+  const cl = {robbers: [], robT: 6, parcel: null, carry: null, car: null, driving: false, speed: 0, carts: [], prompt: "", act: null, saveT: 5, warnT: 0, arrow: null};
+  const PAY = {arrest: 40, deliver: 25, snack: 8, meal: 15};
+  function clToast(msg) { if (typeof toast === "function") toast(msg); }
+  function walkableNear(x, z, minD, maxD) { for (let k = 0; k < 80; k++) { const a = Math.random() * 6.283, d = minD + Math.random() * (maxD - minD), tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d; if (Math.abs(tx) < COLS / 2 - 1 && Math.abs(tz) < ROWS / 2 - 1 && !blocked(tx, tz)) return [tx, tz]; } return null; }
+  function clBuild() { // food carts beside three buildings
+    cl.carts = []; for (const id of ["kitchen", "uni", "shop"]) { const b = BLD.find(x => x.id === id); if (!b) continue; const x = wx(b.dc) + 2.2, z = wz(b.ar) + (b.face === "s" ? .3 : -.3); if (blocked(x, z)) continue;
+      const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(1.1, .7, .55), M(0xe74c3c, {roughness: .6})); body.position.y = .55; g.add(body);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.2, .06, .65), M(0xf5f0e6)); top.position.y = .93; g.add(top);
+      for (const sx of [-.45, .45]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .08, 14), M(0x222222)); w.rotation.x = Math.PI / 2; w.position.set(sx, .17, .3); g.add(w); }
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.3, 6), M(0xdddddd)); pole.position.set(0, 1.55, 0); g.add(pole);
+      const um = new THREE.Mesh(new THREE.ConeGeometry(.95, .4, 10, 1, true), M(0xffd23f, {side: THREE.DoubleSide})); um.position.y = 2.25; g.add(um);
+      const sg = sprite("FOOD $" + PAY.snack, "#1a1530", "#ffd23f", .5); sg.position.y = 2.75; g.add(sg); g.position.set(x, 0, z); scene.add(g); cl.carts.push(g); } }
+  function makeRobber() { const at = walkableNear(P.x, P.z, 10, 18); if (!at) return; const r = blocky(0x2b2b2b, 0x1a1a1a, [0xe0b48a, 0x8d5a3b, 0xc68642][Math.floor(Math.random() * 3)], 0x111111, {hat: "helmet", face: 2, seed: Math.floor(Math.random() * 1e5)});
+    r.position.set(at[0], 0, at[1]); const mk = sprite("!", "#fff", "#e53935", .5); mk.scale.set(.5, .5, 1); mk.position.y = 2.1; r.add(mk); r.userData.mk = mk; r.userData.route = []; r.userData.flee = false; r.userData.caught = 0; scene.add(r); cl.robbers.push(r); bubble(r, "Nobody saw that…", 3, "Robber"); }
+  function clearJobBits() { for (const r of cl.robbers) scene.remove(r); cl.robbers = []; if (cl.carry) { player.remove(cl.carry); cl.carry = null; } cl.parcel = null; }
+  function setJob(j) { clearJobBits(); CL.job = j; clSave(); if (j === "police") { cl.robT = 3; clToast(`On duty: police. Find robbers (red !) and press E to arrest them. $${PAY.arrest} each.`); }
+    else if (j === "delivery") { newParcel(); } else clToast("Off duty."); clHUD(); }
+  function newParcel() { const ids = BLD.filter(b => b.id !== "garage").map(b => b.id); cl.parcel = {from: "garage", to: ids[Math.floor(Math.random() * ids.length)], have: false}; clToast(`Delivery job: pick up a parcel at the Garage, then take it to the ${bname(cl.parcel.to)}. $${PAY.deliver}.`); }
+  function spawnCar() { if (cl.car) { scene.remove(cl.car); cl.car = null; } const at = walkableNear(P.x, P.z, 1.4, 2.6) || [P.x + 1.5, P.z]; const c = car(0x1e88e5); c.position.set(at[0], 0, at[1]); c.rotation.y = -P.yaw + Math.PI / 2; c.userData.mine = true; scene.add(c); cl.car = c; clToast("Your car is here. Walk up to it and press E to drive. E again to get out."); }
+  function toggleDrive() { if (!cl.car) return; if (cl.driving) { cl.driving = false; cl.speed = 0; const h = cl.car.rotation.y, sx = cl.car.position.x + Math.sin(h) * 1.1, sz = cl.car.position.z + Math.cos(h) * 1.1; if (!blocked(sx, sz)) { P.x = sx; P.z = sz; } player.visible = true; }
+    else { cl.driving = true; player.visible = false; path = []; } clHUD(); }
+  function clHUD() { if (!host) return; let el = host.querySelector(".ov-life"); if (!el) return; const show = mode === "city"; el.style.display = show ? "" : "none"; const pr = host.querySelector(".ov-act"); if (pr) pr.style.display = show && cl.prompt ? "" : "none";
+    if (!show) return; el.querySelector(".hb i").style.width = CL.hunger + "%"; el.querySelector(".sb i").style.width = CL.sleep + "%"; el.querySelector(".hb i").style.background = CL.hunger < 25 ? "#e53935" : "#ff9f1c"; el.querySelector(".sb i").style.background = CL.sleep < 25 ? "#e53935" : "#3d8bff";
+    el.querySelector(".cash").textContent = "$" + Math.floor(CL.cash); el.querySelector("[data-cl=job]").textContent = "Job: " + ({police: "Police", delivery: "Delivery"}[CL.job] || "none"); el.querySelector("[data-cl=car]").textContent = cl.driving ? "Get out (E)" : cl.car ? "Car: walk up, E" : "Get car (V)";
+    const jl = el.querySelector(".jobline"); jl.textContent = CL.job === "police" ? `Arrests ${CL.arrests}${cl.robbers.length ? " · robber " + Math.round(Math.min(...cl.robbers.map(r => Math.hypot(r.position.x - P.x, r.position.z - P.z)))) + " m away" : " · patrolling…"}` : CL.job === "delivery" && cl.parcel ? (cl.parcel.have ? `Deliver to the ${bname(cl.parcel.to)}` : "Pick up the parcel at the Garage") + ` · ${CL.deliveries} done` : ""; if (pr) pr.textContent = cl.prompt; }
+  function clAct() { const a = cl.act; if (!a) return false; a(); return true; }
+  function stepCityLife(dt, t) {
+    // needs drain while you're in the city (about 75 min from full to empty for hunger)
+    CL.hunger = Math.max(0, CL.hunger - dt * 100 / 4500); CL.sleep = Math.max(0, CL.sleep - dt * 100 / 7200);
+    cl.warnT -= dt; if (cl.warnT <= 0 && (CL.hunger < 20 || CL.sleep < 20)) { cl.warnT = 25; bubble(player, CL.hunger < 20 ? "I'm starving… food cart or Diner." : "So tired… I need my bed at Home.", 4, "You"); }
+    cl.saveT -= dt; if (cl.saveT <= 0) { cl.saveT = 5; clSave(); }
+    let prompt = "", act = null; const near2 = (o, d) => Math.hypot(o.position.x - P.x, o.position.z - P.z) < d;
+    // police: robbers wander, flee when you get close, E to arrest
+    if (CL.job === "police") { cl.robT -= dt; if (cl.robT <= 0 && cl.robbers.length < 2) { makeRobber(); cl.robT = 20 + Math.random() * 20; }
+      for (const r of cl.robbers.slice()) { const u = r.userData; u.mk.position.y = 2.1 + Math.sin(t * 5) * .08; if (u.bubT > 0) { u.bubT -= dt; if (u.bubT <= 0) u.bub.visible = false; }
+        if (u.caught) { u.caught -= dt; walk(r, false, dt); if (u.caught <= 0) { scene.remove(r); cl.robbers.splice(cl.robbers.indexOf(r), 1); } continue; }
+        const d = Math.hypot(r.position.x - P.x, r.position.z - P.z); u.flee = d < 6;
+        if (u.flee) { const ax = r.position.x - P.x, az = r.position.z - P.z, L = Math.hypot(ax, az) || 1, sp = 2.9 * dt; let nx = r.position.x + ax / L * sp, nz = r.position.z + az / L * sp;
+          if (blocked(nx, nz) || Math.abs(nx) > COLS / 2 - 1 || Math.abs(nz) > ROWS / 2 - 1) { const side = Math.sin(t + u.ph) > 0 ? 1 : -1; nx = r.position.x - az / L * sp * side; nz = r.position.z + ax / L * sp * side; }
+          if (!blocked(nx, nz)) { r.position.x = nx; r.position.z = nz; } r.rotation.y = Math.atan2(ax, az); walk(r, true, dt * 1.6); }
+        else { if (!u.route.length) { const go = walkableNear(r.position.x, r.position.z, 3, 8); if (go) { const [sc, sr] = tileOf(r.position.x, r.position.z), [tc, tr] = tileOf(go[0], go[1]); u.route = bfs(sc, sr, tc, tr).slice(0, 12); } walk(r, false, dt); }
+          else { const [c, rr] = u.route[0], ex = wx(c) - r.position.x, ez = wz(rr) - r.position.z, dd = Math.hypot(ex, ez); if (dd < .06) u.route.shift(); else { r.position.x += ex / dd * 1.4 * dt; r.position.z += ez / dd * 1.4 * dt; r.rotation.y = Math.atan2(ex, ez); walk(r, true, dt * .8); } } }
+        if (!cl.driving && d < 1.5) { prompt = "E · Arrest the robber"; act = () => { u.caught = 2; u.mk.visible = false; bubble(r, pick(["Alright, alright!", "You got me…", "I want my lawyer!"]), 2, "Robber"); CL.cash += PAY.arrest; CL.arrests++; clSave(); confetti(r.position); clToast(`Arrested! +$${PAY.arrest} (arrests: ${CL.arrests}).`); }; } } }
+    // delivery: pick up at the Garage, drop at the target building
+    if (CL.job === "delivery" && cl.parcel && !cl.driving) { const tgt = BLD.find(b => b.id === (cl.parcel.have ? cl.parcel.to : cl.parcel.from)), dd = Math.hypot(P.x - wx(tgt.dc), P.z - wz(tgt.ar));
+      if (dd < 2) { if (!cl.parcel.have) { prompt = "E · Pick up the parcel"; act = () => { cl.parcel.have = true; const bx = new THREE.Mesh(new THREE.BoxGeometry(.38, .3, .32), M(0xc68b4e, {roughness: .9})); bx.position.set(0, 1.62, .05); player.add(bx); cl.carry = bx; clToast(`Got it. Take it to the ${bname(cl.parcel.to)}.`); }; }
+        else { prompt = "E · Deliver the parcel"; act = () => { if (cl.carry) { player.remove(cl.carry); cl.carry = null; } CL.cash += PAY.deliver; CL.deliveries++; clSave(); confetti(player.position); clToast(`Delivered! +$${PAY.deliver}.`); newParcel(); }; } } }
+    // food carts
+    if (!cl.driving) for (const c of cl.carts) if (near2(c, 1.6)) { prompt = CL.cash >= PAY.snack ? `E · Buy food ($${PAY.snack}) · hunger ${Math.round(CL.hunger)}%` : `Food is $${PAY.snack}. Earn cash with a job first.`; act = CL.cash >= PAY.snack ? () => { CL.cash -= PAY.snack; CL.hunger = Math.min(100, CL.hunger + 35); clSave(); bubble(player, pick(["Mmm, that hits.", "Proper good.", "Needed that."]), 2.5, "You"); } : null; }
+    // your car
+    if (cl.car) { if (cl.driving) { prompt = "W/S drive · A/D steer · E get out"; act = toggleDrive; } else if (near2(cl.car, 1.8)) { prompt = "E · Drive your car"; act = toggleDrive; } }
+    cl.act = act; if (prompt !== cl.prompt || Math.random() < dt * 2) { cl.prompt = prompt; clHUD(); }
+    // waypoint arrow over your head pointing to the current target
+    let tgt = null; if (CL.job === "police" && cl.robbers.length) tgt = cl.robbers.reduce((a, r) => Math.hypot(r.position.x - P.x, r.position.z - P.z) < Math.hypot(a.position.x - P.x, a.position.z - P.z) ? r : a).position;
+    else if (CL.job === "delivery" && cl.parcel) { const b = BLD.find(x => x.id === (cl.parcel.have ? cl.parcel.to : cl.parcel.from)); tgt = new THREE.Vector3(wx(b.dc), 0, wz(b.ar)); }
+    if (!cl.arrow) { cl.arrow = new THREE.Mesh(new THREE.ConeGeometry(.16, .45, 8), B(0xffd23f)); cl.arrow.rotation.x = Math.PI / 2; const holder = new THREE.Group(); holder.add(cl.arrow); scene.add(holder); cl.arrow = holder; }
+    const ref = cl.driving && cl.car ? cl.car.position : player.position; cl.arrow.visible = !!tgt && Math.hypot(tgt.x - P.x, tgt.z - P.z) > 2.5; if (tgt) { cl.arrow.position.set(ref.x, (cl.driving ? 1.6 : 2.45) + Math.sin(t * 4) * .05, ref.z); cl.arrow.rotation.y = Math.atan2(tgt.x - ref.x, tgt.z - ref.z); }
+  }
+  function driveCar(dt) { const c = cl.car; let acc = 0, steer = 0; if (keys.up) acc = 1; if (keys.down) acc = -1; if (keys.left) steer = 1; if (keys.right) steer = -1;
+    cl.speed += (acc * (acc * cl.speed < 0 ? 18 : 7) - cl.speed * 1.2) * dt; cl.speed = Math.max(-3, Math.min(10, cl.speed)); if (!acc && Math.abs(cl.speed) < .15) cl.speed = 0;
+    if (Math.abs(cl.speed) > .2) c.rotation.y += steer * dt * 1.9 * Math.sign(cl.speed) * Math.min(1, Math.abs(cl.speed) / 4);
+    const h = c.rotation.y, fx = Math.cos(h), fz = -Math.sin(h), nx = c.position.x + fx * cl.speed * dt, nz = c.position.z + fz * cl.speed * dt;
+    const hits = (x, z) => [[.55, 0], [-.55, 0], [0, 0]].some(([a]) => blocked(x + fx * a, z + fz * a)) || Math.abs(x) > COLS / 2 - .6 || Math.abs(z) > ROWS / 2 - .6;
+    if (!hits(nx, nz)) { c.position.x = nx; c.position.z = nz; } else cl.speed *= -.25;
+    P.x = c.position.x; P.z = c.position.z; P.yaw = Math.atan2(fx, fz); player.position.set(P.x, 0, P.z);
+    for (const n of npcs) { const d = Math.hypot(n.position.x - c.position.x, n.position.z - c.position.z); if (d < .7 && Math.abs(cl.speed) > 2) { cl.speed *= .3; bubble(n, pick(["Oi! Watch it!", "Slow down!", "Are you mad?"]), 2.5, n.userData.name); } } }
+
   /* ---------- enter / exit ---------- */
   function enter(b) {
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
@@ -448,7 +520,7 @@ const City = (() => {
     if (cv && cv.animate) cv.animate([{filter: "brightness(2.2) blur(2px)"}, {filter: "none"}], {duration: 420, easing: "ease-out"});
     mode = "city"; room = null; roomScene = null; idle = 0; overlays(); const sl = host && host.querySelector(".ov-sleep"); if (sl) sl.style.display = "none"; }
   /* sleeping in your bed: logs tonight's bedtime against the 23:00 target and shows how the day went */
-  function endDay() { const nb = host && host.querySelector(".ov-night"); if (!nb) return; const now = new Date(), h = now.getHours(), m = now.getMinutes(), hhmm = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  function endDay() { CL.sleep = 100; clSave(); const nb = host && host.querySelector(".ov-night"); if (!nb) return; const now = new Date(), h = now.getHours(), m = now.getMinutes(), hhmm = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
     if (h >= 5 && h < 19) { nb.innerHTML = `<div class="nbox"><h2>It's daytime</h2><p>A nap doesn't end the day. Come back tonight, before 23:00.</p><button data-night="stay">OK</button></div>`; nb.style.display = ""; return; }
     const onTime = h >= 19 && (h < 23 || (h === 23 && m === 0)), bedDate = h < 5 ? ds(now) : ds(new Date(now.getTime() + 864e5)), closed = h < 5 ? ds(new Date(now.getTime() - 864e5)) : ds(now);
     const items = itemsFor(closed), st = it => statusOf(it, closed).s, done = items.filter(it => st(it) === "done").length, missed = items.filter(it => st(it) === "missed").length, open = items.length - done - missed;
@@ -487,7 +559,8 @@ const City = (() => {
     if (dx || dz) path = [];
     else if (path.length) { const [c, r] = path[0], ex = wx(c) - P.x, ez = wz(r) - P.z, dist = Math.hypot(ex, ez); if (dist < .08) path.shift(); else { dx = ex / dist; dz = ez / dist; } }
     let moving = !!(dx || dz); const air = fly.on || fly.landing;
-    if (air) {
+    if (cl.driving && cl.car && !air) { driveCar(dt); moving = Math.abs(cl.speed) > .2; if (moving) idle = 0; else idle += dt; }
+    else if (air) {
       if (fly.landing && blocked(P.x, P.z)) { const [tx, tz] = nearestFree(), ex = tx - P.x, ez = tz - P.z, L = Math.hypot(ex, ez); if (L > .05) { dx = ex / L; dz = ez / L; moving = true; } }
       if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 7 * dt; dx /= l; dz /= l; P.x = Math.max(-COLS / 2 + .6, Math.min(COLS / 2 - .6, P.x + dx * sp)); P.z = Math.max(-ROWS / 2 + .6, Math.min(ROWS / 2 - .6, P.z + dz * sp));
         let diff = Math.atan2(dx, dz) - P.yaw; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI; P.yaw += diff * Math.min(1, dt * 8); } else idle += dt;
@@ -496,13 +569,13 @@ const City = (() => {
       if (fly.landing && fly.y < .01 && !blocked(P.x, P.z)) { fly.landing = false; fly.y = 0; player.rotation.x = 0; syncFlyBtns(); }
       player.position.set(P.x, fly.y + (fly.on ? Math.sin(t * 2) * .08 : 0), P.z); player.rotation.y = P.yaw; flyPose(player, moving, t);
     } else {
-      if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 3.6 * dt; dx /= l; dz /= l; if (!blocked(P.x + dx * sp, P.z)) P.x += dx * sp; if (!blocked(P.x, P.z + dz * sp)) P.z += dz * sp;
+      if (moving) { idle = 0; const l = Math.hypot(dx, dz), sp = 3.6 * (CL.hunger < 15 ? .6 : 1) * (CL.sleep < 15 ? .75 : 1) * dt; dx /= l; dz /= l; if (!blocked(P.x + dx * sp, P.z)) P.x += dx * sp; if (!blocked(P.x, P.z + dz * sp)) P.z += dz * sp;
         let diff = Math.atan2(dx, dz) - P.yaw; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI; P.yaw += diff * Math.min(1, dt * 12); } else idle += dt;
       player.rotation.x = 0; player.position.set(P.x, player.position.y, P.z); player.rotation.y = P.yaw; walk(player, moving, dt);
     }
-    const door = air ? null : BLD.find(b => Math.abs(P.x - wx(b.dc)) < .9 && Math.abs(P.z - (wz(b.dr) + wz(b.ar)) / 2) < .45);
+    const door = air || cl.driving ? null : BLD.find(b => Math.abs(P.x - wx(b.dc)) < .9 && Math.abs(P.z - (wz(b.dr) + wz(b.ar)) / 2) < .45);
     if (door) return enter(door), raf = requestAnimationFrame(loop);
-    stepLife(dt, t);
+    stepLife(dt, t); stepCityLife(dt, t);
     const nb = air ? null : BLD.find(b => Math.hypot(P.x - wx(b.dc), P.z - wz(b.ar)) < 1.6) || null;
     if (nb !== near) { near = nb; overlays(); }
     for (const n of npcs) { const u = n.userData;
@@ -529,7 +602,7 @@ const City = (() => {
     const fw = scene.getObjectByName("fwater"); if (fw) fw.material.opacity = .7 + Math.sin(t * 3) * .15;
     // camera: intro fly-in, follow, slow cinematic drift when idle
     intro = Math.max(0, intro - dt * .5);
-    const orbit = idle > 5 ? (idle - 5) * .12 : 0, dist = 7.4 + intro * 12, height = 4.6 + intro * 13;
+    const orbit = idle > 5 && !cl.driving ? (idle - 5) * .12 : 0, dist = (cl.driving ? 9.5 : 7.4) + intro * 12, height = (cl.driving ? 5.6 : 4.6) + intro * 13;
     const want = new THREE.Vector3(P.x + Math.sin(orbit) * dist * .6, height + fly.y * .85, P.z + Math.cos(orbit) * dist);
     camPos.lerp(want, Math.min(1, dt * (intro ? 1.5 : 2.5))); cam.position.copy(camPos); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.lookAt(P.x, 1.25 + fly.y, P.z);
     const moon = scene.getObjectByName("moon"); const sd = moon.userData.dir || new THREE.Vector3(-.5, .8, .4); moon.position.set(P.x + sd.x * 26, sd.y * 26, P.z + sd.z * 26); moon.target.position.set(P.x, 0, P.z); moon.target.updateMatrixWorld();
@@ -579,7 +652,7 @@ const City = (() => {
         const [sc, sr] = tileOf(P.x, P.z); if (b) { path = bfs(sc, sr, b.dc, b.ar); path.push([b.dc, b.dr]); } else path = solid(tc, tr) ? [] : bfs(sc, sr, tc, tr); cv.focus({preventScroll: true}); });
     }
     if (needBuild) { build(); setupComposer(); }
-    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button><button class="ov-fly" title="Fly (double-tap ⌘)">Fly</button><div class="ov-updown" style="display:none"><button data-fly="up">▲</button><button data-fly="down">▼</button></div><button class="ov-talk" style="display:none"></button><button class="ov-sleep" style="display:none">🛏 Press I to sleep and end the day</button><div class="ov-night" style="display:none"></div><div class="ov-errand" style="display:none"></div><div class="ov-chat" style="display:none"><input maxlength="120" placeholder="Say something… (Enter to send, Esc to close)"></div><button class="ov-chatbtn" title="Chat (Enter)">💬</button>`; host.prepend(cv);
+    host.innerHTML = `<div class="ov-hud"></div><div class="ov-week"></div><button class="ov-go"></button><div class="ov-panel"></div><button class="ov-fs" aria-label="Full screen"></button><button class="ov-fly" title="Fly (double-tap ⌘)">Fly</button><div class="ov-updown" style="display:none"><button data-fly="up">▲</button><button data-fly="down">▼</button></div><button class="ov-talk" style="display:none"></button><button class="ov-sleep" style="display:none">🛏 Press I to sleep and end the day</button><div class="ov-night" style="display:none"></div><div class="ov-errand" style="display:none"></div><div class="ov-chat" style="display:none"><input maxlength="120" placeholder="Say something… (Enter to send, Esc to close)"></div><button class="ov-chatbtn" title="Chat (Enter)">💬</button><div class="ov-life"><div class="bars"><div class="bar hb"><i></i><span>🍔 Hunger</span></div><div class="bar sb"><i></i><span>😴 Sleep</span></div></div><div class="cash">$0</div><div class="jobline"></div><div class="lbtns"><button data-cl="job">Job: none</button><button data-cl="car">Get car (V)</button></div></div><div class="ov-act" style="display:none"></div>`; host.prepend(cv);
     host.classList.toggle("fs", fsOn); fsBtn();
     overlays(); if (mode === "arena" && Arena) Arena.attach(host); clock.getDelta(); if (!raf) raf = requestAnimationFrame(loop);
   }
@@ -607,7 +680,10 @@ const City = (() => {
       const t = document.createElement("div"); t.textContent = `Avatars: ${st === "chunky" ? "chunky blocks" : "realistic"}. Reload the page to see it.`; t.style.cssText = "position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font:600 14px system-ui"; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); e.preventDefault(); return; }
     if (e.code === "KeyI" && mode === "room" && room && room.id === "home" && !e.metaKey && !e.ctrlKey && !e.altKey) { endDay(); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (mode === "city" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      if (e.code === "KeyE" && life.nearN) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.code === "KeyE" && clAct()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.code === "KeyE" && life.nearN && !cl.driving) { talk(life.nearN); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.code === "KeyV" && !e.repeat) { if (cl.driving) toggleDrive(); spawnCar(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (e.code === "KeyJ" && !e.repeat) { setJob(CL.job === null ? "police" : CL.job === "police" ? "delivery" : null); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.code === "Enter" || e.code === "Slash") { openChat(); e.preventDefault(); e.stopImmediatePropagation(); return; } }
     if (e.code === "KeyF" && !e.metaKey && !e.ctrlKey && !e.altKey) { setFS(); e.preventDefault(); e.stopImmediatePropagation(); }
     else if (TP[e.code] && mode !== "arena" && !e.metaKey && !e.ctrlKey && !e.altKey) { teleport(TP[e.code]); e.preventDefault(); e.stopImmediatePropagation(); }
@@ -621,6 +697,9 @@ const City = (() => {
     if (e.target.closest && e.target.closest(".ov-sleep")) { endDay(); return; }
     if (e.target.closest && e.target.closest("[data-night]")) { const nb = host.querySelector(".ov-night"); if (nb) nb.style.display = "none"; if (e.target.closest("[data-night]").dataset.night === "leave") exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-chatbtn")) { openChat(); return; }
+    if (e.target.closest && e.target.closest("[data-cl=job]")) { setJob(CL.job === null ? "police" : CL.job === "police" ? "delivery" : null); return; }
+    if (e.target.closest && e.target.closest("[data-cl=car]")) { if (cl.driving) toggleDrive(); else if (cl.car && Math.hypot(cl.car.position.x - P.x, cl.car.position.z - P.z) < 1.8) toggleDrive(); else spawnCar(); return; }
+    if (e.target.closest && e.target.closest(".ov-act")) { clAct(); return; }
     if (e.target.closest && e.target.closest("#exitRoom")) { exitRoom(); return; }
     if (e.target.closest && e.target.closest(".ov-go") && near) { const b = near; path = []; P.x = wx(b.dc); P.z = wz(b.dr); enter(b); }
   });
@@ -635,5 +714,5 @@ const City = (() => {
   for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { keys.rise = keys.sink = false; });
   document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button[data-dir]"); if (b) { e.preventDefault(); keys[b.dataset.dir] = true; } });
   for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { for (const d of ["up", "down", "left", "right"]) keys[d] = false; });
-  return {rebuildRoom() { if (mode === "room" && room && room.id === "library") roomScene = buildRoom(room); }, fly: () => fly, life: () => life, talkNearest() { if (life.nearN) talk(life.nearN); }, _npcHere() { const n = npcs[0]; n.position.set(P.x + .9, 0, P.z); n.userData.route = []; n.userData.talkT = 30; return n.userData.name; }, _offer() { offerTo(npcs[0], ERRANDS[0]); }, setFS, get fullscreen() { return fsOn; }, mount, refresh, rebuild() { needBuild = true; }, _enter(id) { const b = BLD.find(x => x.id === id); if (b) enter(b); }};
+  return {_cl: () => ({CL, cl, P}), _clAct: clAct, _setJob: setJob, _spawnCar: spawnCar, _drive: toggleDrive, _keys: k => Object.assign(keys, k), rebuildRoom() { if (mode === "room" && room && room.id === "library") roomScene = buildRoom(room); }, fly: () => fly, life: () => life, talkNearest() { if (life.nearN) talk(life.nearN); }, _npcHere() { const n = npcs[0]; n.position.set(P.x + .9, 0, P.z); n.userData.route = []; n.userData.talkT = 30; return n.userData.name; }, _offer() { offerTo(npcs[0], ERRANDS[0]); }, setFS, get fullscreen() { return fsOn; }, mount, refresh, rebuild() { needBuild = true; }, _enter(id) { const b = BLD.find(x => x.id === id); if (b) enter(b); }};
 })();
