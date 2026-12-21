@@ -31,19 +31,6 @@ const SHOP = [
   {id: "billboard", cat: "city", name: "Your own billboard", note: "Shows your weight goal over the bay", price: 3500, lvl: 6},
   {id: "fountain", cat: "city", name: "Plaza fountain", note: "", price: 6000, lvl: 8},
   {id: "uni_wing", cat: "city", name: "Uni tower: new wing", note: "", price: 25000, lvl: 11},
-  {id: "camo_desert", cat: "arena", name: "Desert camo", note: "Sand and stone pattern on every gun", price: 150, lvl: 2, skin: "desert"},
-  {id: "camo_digital", cat: "arena", name: "Digital camo", note: "Urban pixel pattern", price: 450, lvl: 3, skin: "digital"},
-  {id: "camo_tiger", cat: "arena", name: "Tiger stripe", note: "Orange and black", price: 1200, lvl: 5, skin: "tiger"},
-  {id: "camo_gold", cat: "arena", name: "Gold camo", note: "Polished gold, every gun", price: 4000, lvl: 8, skin: "gold"},
-  {id: "camo_diamond", cat: "arena", name: "Diamond camo", note: "Ice-blue crystal finish", price: 15000, lvl: 12, skin: "diamond"},
-  {id: "att_reddot", cat: "gunsmith", name: "Red dot sight", note: "Clean dot for rifles. Z switches sights", price: 200, lvl: 2, att: "red"},
-  {id: "att_light", cat: "gunsmith", name: "Weapon light", note: "Lights dark rooms. T on/off", price: 250, lvl: 2},
-  {id: "att_laser", cat: "gunsmith", name: "Laser", note: "Red beam, tighter hip fire. K on/off", price: 300, lvl: 3},
-  {id: "att_holo", cat: "gunsmith", name: "Holo sight", note: "Wide window, fast aim", price: 350, lvl: 3, att: "holo"},
-  {id: "att_grip", cat: "gunsmith", name: "Vertical grip", note: "About 40% less recoil", price: 400, lvl: 3},
-  {id: "att_supp", cat: "gunsmith", name: "Suppressor", note: "Quiet, no flash: bots hear you from 9 m, not 30", price: 700, lvl: 4},
-  {id: "att_scope", cat: "gunsmith", name: "4× scope", note: "Zoomed aim for long lanes", price: 900, lvl: 5, att: "scope"},
-  {id: "att_nv", cat: "gunsmith", name: "Night-vision goggles", note: "See in the dark. N on/off", price: 1500, lvl: 6}
 ];
 function gunsmithCfg() { const off = cfg().unfit || [], has = id => owned(id) && !off.includes(id);
   return {sights: ["att_reddot", "att_holo", "att_scope"].filter(has).map(id => SHOP.find(x => x.id === id).att), light: has("att_light"), laser: has("att_laser"), supp: has("att_supp"), grip: has("att_grip"), nv: has("att_nv")}; }
@@ -127,7 +114,7 @@ function vTown() {
   const done = items.filter(i => statusOf(i, today).s === "done").length;
   if (typeof City !== "undefined" && City) return `<div id="townHost" class="cityhost"></div>
     <div class="pad"><button data-dir="up" aria-label="Up">▲</button><button data-dir="left" aria-label="Left">◀</button><button data-dir="down" aria-label="Down">▼</button><button data-dir="right" aria-label="Right">▶</button></div>
-    <p class="small muted">Walk with WASD or the arrow keys, or tap a building to walk there. Walk into a door to go inside, or press 1 Uni · 2 Gym · 3 Diner · 4 Arena · 5 Library to teleport straight in (press the same number again to come back out; inside the Arena 1–5 switch weapons instead). L leaves, F is full screen, Esc leaves full screen, double-tap ⌘ to fly, E talks, Enter chats. A yellow "!" means something there is still open today. Leave it idle and the camera drifts around the city. XP: uni item ${XP.uni} · rule ${XP.rules} · health ${XP.health} · all done ${XP.allDone} · study 1 per 3 min (max ${XP.studyCap}/day) · mock sit ${XP.mock}, +${XP.mockFirst} for 70%+. Misses earn nothing; nothing is taken away.</p>`;
+    <p class="small muted">Walk with WASD or the arrow keys, or tap a building to walk there. Walk into a door to go inside, or press 1 Uni · 2 Gym · 3 Diner · 4 Library to teleport straight in (press the same number again to come back out). Space jumps, C switches to first person (click to look around, Esc frees the mouse). L leaves, F is full screen, Esc leaves full screen, double-tap ⌘ to fly, E talks, Enter chats. A yellow "!" means something there is still open today. Leave it idle and the camera drifts around the city. XP: uni item ${XP.uni} · rule ${XP.rules} · health ${XP.health} · all done ${XP.allDone} · study 1 per 3 min (max ${XP.studyCap}/day) · mock sit ${XP.mock}, +${XP.mockFirst} for 70%+. Misses earn nothing; nothing is taken away.</p>`;
   return `<div class="hud"><b>Level ${e.level}</b><div class="xpbar"><div style="width:${Math.round(e.into / e.need * 100)}%"></div></div><span class="small">${e.into}/${e.need} XP</span><span>🪙 <b>${fmtC(e.coins)}</b></span><span class="small">🔥 bed streak ${e.streak}</span></div>
     <p class="small">Today's quests: <b>${done}/${items.length}</b> done${items.length && done === items.length ? " · bonus earned" : ""}. <span class="muted">Walk with the arrow keys or WASD, or tap where to go. Walk into a door to go in. "!" marks a building with something still open.</span></p>
     <div id="townHost"></div>
@@ -323,7 +310,7 @@ function shopCSS() { if (document.getElementById("shopcss")) return; const st = 
 .buymodal .bic{font-size:80px}@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes fadein{from{opacity:0}}.buymodal .rar{font:800 .75rem system-ui;letter-spacing:3px;color:var(--rc)}.buymodal .row{display:flex;gap:8px;justify-content:center;margin-top:12px}`; document.head.appendChild(st); }
 function endsIn() { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s2 = Math.max(0, (m - n) / 1000 | 0); return `${s2 / 3600 | 0}h ${String((s2 % 3600) / 60 | 0).padStart(2, "0")}m`; }
 function vShop() { shopCSS();
-  const e = economy(), tab = S.shopTab || "home", tabs = [["home", "Home"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["arena", "Arena camos"], ["gunsmith", "Gunsmith"], ["city", "City"]], c0 = cfg(), outfit = c0.outfit, camo = c0.camo, fd = FULL_DAY();
+  const e = economy(), tab = S.shopTab || "home", tabs = [["home", "Home"], ["garage", "Garage"], ["wardrobe", "Wardrobe"], ["city", "City"]], c0 = cfg(), outfit = c0.outfit, camo = c0.camo, fd = FULL_DAY();
   const days = n => n <= 0 ? "" : `≈ ${Math.ceil(n / fd)} full revision day${Math.ceil(n / fd) === 1 ? "" : "s"}`;
   const btnFor = (s, pr) => { const have = owned(s.id), locked = e.level < s.lvl, need = pr - e.coins;
     if (have) { if (s.cat === "wardrobe") return outfit === s.id ? `<span class="st done">Wearing</span>` : `<button class="sm main" data-wear="${s.id}">Wear</button>`; if (s.cat === "gunsmith") return (c0.unfit || []).includes(s.id) ? `<span class="st">Not fitted</span> <button class="sm main" data-fit="${s.id}">Fit</button>` : `<span class="st done">Fitted</span> <button class="sm" data-fit="${s.id}">Remove</button>`;
@@ -343,14 +330,14 @@ function vShop() { shopCSS();
       <span class="price">🪙 ${fmtC(pr)}${deal ? ` <s class="small muted">${fmtC(s.price)}</s>` : ""}</span>${bar(pr, s)}${btnFor(s, pr)}</div>`; }).join("");
   return `<h2>Shop</h2><div class="shopbar"><span class="bal">🪙 ${fmtC(e.coins)}</span><span class="lv">Level ${e.level}</span><span class="small muted">1 coin ≈ £1 · a full revision day ≈ ${fmtC(fd)}</span></div>${drop}${goal}${hero}
     <div class="shoptabs">${tabs.map(([k, l]) => `<button data-shoptab="${k}" class="${tab === k ? "on" : ""}">${l}</button>`).join("")}</div><div class="scards">${cards}</div>` + earnCard(); }
-function buyModal(it, paid) { shopCSS(); const r = rarityOf(it), where = {home: "It's in your room now. Open Home in the city to see it.", garage: "Parked outside your garage in the city.", wardrobe: "Wear it from the Wardrobe tab.", arena: "Equip it, then press 4 for the Arena: every gun you hold gets it.", gunsmith: "Fitted to your guns already. In the Arena: Z sights, T light, K laser, N night vision.", city: "It's in the city now."}[it.cat];
+function buyModal(it, paid) { shopCSS(); const r = rarityOf(it), where = {home: "It's in your room now. Open Home in the city to see it.", garage: "Parked outside your garage in the city.", wardrobe: "Wear it from the Wardrobe tab.", arena: "Equip it, then press 4 for the Arena: every gun you hold gets it.", gunsmith: "Fitted to your guns already.", city: "It's in the city now."}[it.cat];
   const m = document.createElement("div"); m.className = "buymodal"; m.innerHTML = `<div class="box" style="--rc:${r[2]}"><div class="rar">${r[1].toUpperCase()} UNLOCKED</div><div class="bic">${ICON[it.id] || "🎁"}</div><h3 style="margin:4px 0">${esc(it.name)}</h3><div class="small muted">Paid 🪙 ${fmtC(paid)}</div><p class="small">${where}</p>
     <div class="row">${it.cat === "wardrobe" ? `<button class="sm main" data-wear="${it.id}">Wear now</button>` : it.cat === "arena" ? `<button class="sm main" data-camo="${it.id}">Equip now</button>` : ""}<button class="sm" data-closebuy="1">Nice</button></div></div>`; document.body.appendChild(m); }
 setInterval(() => { const el = document.querySelector("[data-endsin]"); if (el) el.textContent = endsIn(); }, 30000);
 function earnCard() {
-  return `<details class="earn"><summary>How coins are earned</summary><p class="small muted">1 coin ≈ £1, so prices follow real life. A fully done revision day ≈ ${fmtC(4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone)} coins. The Arena pays a little, capped daily. Errands pay Rep, not coins.</p>
+  return `<details class="earn"><summary>How coins are earned</summary><p class="small muted">1 coin ≈ £1, so prices follow real life. A fully done revision day ≈ ${fmtC(4 * COIN.uni + 3 * COIN.rules + 4 * COIN.health + COIN.money + COIN.allDone)} coins. Errands pay Rep, not coins.</p>
     <table class="small"><tr><td>Uni block</td><td>${COIN.uni}</td></tr><tr><td>Sleep rule kept</td><td>${COIN.rules}</td></tr><tr><td>Health target hit</td><td>${COIN.health}</td></tr><tr><td>Money rule kept</td><td>${COIN.money}</td></tr><tr><td>Everything done in a day</td><td>+${COIN.allDone}</td></tr>
-    <tr><td>Mock / past paper sat</td><td>${fmtC(COIN.mock)}</td></tr><tr><td>First book of the month</td><td>${fmtC(BOOK_REWARD.first.coins)}</td></tr><tr><td>Each extra book that month</td><td>${fmtC(BOOK_REWARD.extra.coins)}</td></tr><tr><td>Arena match (at least 1 kill)</td><td>${ARENA.play.coins}</td></tr><tr><td>Arena win (easy → nightmare, ×1.5 in FFA/TDM)</td><td>${ARENA.win.easy}–${ARENA.win.nightmare}</td></tr><tr><td>Arena daily cap</td><td>${ARENA.capCoins} coins · ${ARENA.capXp} XP</td></tr>
+    <tr><td>Mock / past paper sat</td><td>${fmtC(COIN.mock)}</td></tr><tr><td>First book of the month</td><td>${fmtC(BOOK_REWARD.first.coins)}</td></tr><tr><td>Each extra book that month</td><td>${fmtC(BOOK_REWARD.extra.coins)}</td></tr>
     ${MILESTONES.map(m => `<tr><td>${esc(m.name)}</td><td>${fmtC(m.coins)}</td></tr>`).join("")}</table></details>`;
 }
 function milestonesHTML() { const have = cfg().milestones || [];
